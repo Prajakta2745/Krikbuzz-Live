@@ -1,0 +1,8 @@
+logging:
+  level:
+    com.krikbuzz.live: INFO
+    org.springframework.security: WARN
+    org.hibernate.SQL: WARN
+
+server:
+  forward-headers-strategy: native

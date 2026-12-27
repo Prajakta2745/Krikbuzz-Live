@@ -14,6 +14,7 @@ import com.krikbuzz.live.repository.UserRepository;
 import com.krikbuzz.live.service.ChatService;
 import com.krikbuzz.live.service.MatchService;
 import com.krikbuzz.live.service.ModerationService;
+import com.krikbuzz.live.util.AdminTelemetryTracker;
 import com.krikbuzz.live.util.ChatRateLimiter;
 import com.krikbuzz.live.websocket.MatchEventBroadcaster;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ public class ChatServiceImpl implements ChatService {
     private final ChatMessageRepository chatMessageRepository;
     private final ChatRateLimiter chatRateLimiter;
     private final ModerationService moderationService;
+    private final AdminTelemetryTracker telemetryTracker;
     private final MatchEventBroadcaster broadcaster;
 
     @Override
@@ -64,15 +66,16 @@ public class ChatServiceImpl implements ChatService {
 
         // Step 2: Rate limit check (5 messages / 10 seconds per user)
         if (!chatRateLimiter.allow(userId)) {
+            telemetryTracker.recordRateLimit(matchId, userId, cleanText);
             throw new RateLimitExceededException("Slow down! Maximum 5 messages every 10 seconds.");
         }
 
         // Step 3: AI moderation check -> HTTP 422 on abusive content
         ModerationResult moderation = moderationService.moderateMessage(cleanText);
         if (!moderation.allowed()) {
-            throw new ModerationRejectedException(
-                    moderation.reason() != null ? moderation.reason() : "Message rejected by AI moderation"
-            );
+            String reason = moderation.reason() != null ? moderation.reason() : "Message rejected by AI moderation";
+            telemetryTracker.recordModerationBlock(matchId, userId, reason, cleanText);
+            throw new ModerationRejectedException(reason);
         }
 
         User user = userRepository.findById(userId)

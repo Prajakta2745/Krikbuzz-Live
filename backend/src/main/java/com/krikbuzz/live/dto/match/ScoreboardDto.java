@@ -22,6 +22,12 @@ public record ScoreboardDto(
         int maxOvers,
         int upcomingOver,
         long latestSeq,
+        String currentStriker,
+        String currentNonStriker,
+        String currentBowler,
+        String seriesName,
+        String venue,
+        String resultText,
         String lastCommentary
 ) {
 }

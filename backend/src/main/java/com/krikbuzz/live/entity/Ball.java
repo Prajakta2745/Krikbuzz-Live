@@ -48,6 +48,9 @@ public class Ball {
     @Column(length = 120, nullable = false)
     private String batsman;
 
+    @Column(name = "non_striker", length = 120)
+    private String nonStriker;
+
     @Column(length = 120, nullable = false)
     private String bowler;
 
@@ -70,6 +73,24 @@ public class Ball {
     @Column(name = "dismissal_type", length = 60)
     private String dismissalType;
 
+    @Column(name = "pitch_x")
+    private Double pitchX;
+
+    @Column(name = "pitch_y")
+    private Double pitchY;
+
+    @Column(name = "wagon_angle")
+    private Double wagonAngle;
+
+    @Column(name = "wagon_distance")
+    private Double wagonDistance;
+
+    @Column(name = "is_undone", nullable = false)
+    private boolean undone;
+
+    @Column(name = "commentary_source", length = 20, nullable = false)
+    private String commentarySource;
+
     @Column(columnDefinition = "TEXT", nullable = false)
     private String commentary;
 
@@ -86,6 +107,9 @@ public class Ball {
         }
         if (this.commentary == null) {
             this.commentary = "";
+        }
+        if (this.commentarySource == null || this.commentarySource.isBlank()) {
+            this.commentarySource = "INSTANT";
         }
     }
 }

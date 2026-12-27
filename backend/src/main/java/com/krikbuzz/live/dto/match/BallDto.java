@@ -12,6 +12,7 @@ public record BallDto(
         int over,
         int ball,
         String batsman,
+        String nonStriker,
         String bowler,
         int runs,
         int extras,
@@ -19,6 +20,11 @@ public record BallDto(
         @JsonProperty("isLegal") boolean isLegal,
         @JsonProperty("isWicket") boolean isWicket,
         String dismissalType,
+        Double pitchX,
+        Double pitchY,
+        Double wagonAngle,
+        Double wagonDistance,
+        String commentarySource,
         String commentary,
         Instant createdAt
 ) {

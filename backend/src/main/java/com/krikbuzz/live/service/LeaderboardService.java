@@ -4,4 +4,5 @@ import com.krikbuzz.live.dto.prediction.LeaderboardResponse;
 
 public interface LeaderboardService {
     LeaderboardResponse getLeaderboard(String matchId);
+    LeaderboardResponse getOverallLeaderboard();
 }

@@ -36,26 +36,26 @@ export default function SignupPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <div className="glass-card w-full max-w-md rounded-2xl p-6">
+    <main className="flex min-h-screen items-center justify-center p-4 bg-stadium-bg">
+      <div className="glass-card-gold w-full max-w-md rounded-2xl p-6">
         <Link
           href="/"
-          className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-neon-muted hover:text-white"
+          className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-cricket-muted hover:text-cricket-text"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Match Centre
         </Link>
 
-        <h1 className="font-display text-3xl font-bold text-white">
-          Join <span className="text-neon-green">Krikbuzz Live</span>
+        <h1 className="font-display text-3xl font-bold text-cricket-text">
+          Join <span className="text-gold">Krikbuzz Live</span>
         </h1>
-        <p className="mt-1 text-xs text-neon-muted">
-          Create your fan account to compete on the live leaderboard.
+        <p className="mt-1 text-xs text-cricket-muted">
+          Create your fan account to predict overs and compete live.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-3">
           <div className="relative">
-            <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cricket-muted" />
             <input
               type="text"
               required
@@ -63,22 +63,22 @@ export default function SignupPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Display Name"
-              className="w-full rounded-xl border border-stadium-border bg-stadium-bg py-2.5 pl-9 pr-3 text-sm text-white outline-none focus:border-neon-green"
+              className="w-full rounded-xl border border-stadium-border bg-stadium-bg py-2.5 pl-9 pr-3 text-sm text-cricket-text outline-none focus:border-gold"
             />
           </div>
           <div className="relative">
-            <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cricket-muted" />
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-xl border border-stadium-border bg-stadium-bg py-2.5 pl-9 pr-3 text-sm text-white outline-none focus:border-neon-green"
+              className="w-full rounded-xl border border-stadium-border bg-stadium-bg py-2.5 pl-9 pr-3 text-sm text-cricket-text outline-none focus:border-gold"
             />
           </div>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cricket-muted" />
             <input
               type="password"
               required
@@ -86,26 +86,26 @@ export default function SignupPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Password (6+ chars)"
-              className="w-full rounded-xl border border-stadium-border bg-stadium-bg py-2.5 pl-9 pr-3 text-sm text-white outline-none focus:border-neon-green"
+              className="w-full rounded-xl border border-stadium-border bg-stadium-bg py-2.5 pl-9 pr-3 text-sm text-cricket-text outline-none focus:border-gold"
             />
           </div>
           {error && (
-            <div className="rounded-xl border border-neon-red/40 bg-neon-red/15 px-3 py-2 text-xs text-red-200">
+            <div className="rounded-xl border border-cricket-error/45 bg-cricket-error/15 px-3 py-2 text-xs text-rose-100">
               {error}
             </div>
           )}
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-neon-green py-2.5 text-sm font-bold text-slate-950 shadow-neon-green disabled:opacity-60"
+            className="w-full rounded-xl bg-gold py-2.5 text-sm font-bold text-stadium-bg shadow-gold-glow disabled:opacity-60 hover:brightness-110"
           >
             {loading ? "Creating account..." : "Create Account"}
           </button>
         </form>
 
-        <p className="mt-4 text-center text-xs text-neon-muted">
+        <p className="mt-4 text-center text-xs text-cricket-muted">
           Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-neon-green hover:underline">
+          <Link href="/login" className="font-semibold text-mint hover:underline">
             Sign in
           </Link>
         </p>

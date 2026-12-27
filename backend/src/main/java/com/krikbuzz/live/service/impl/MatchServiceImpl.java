@@ -62,6 +62,12 @@ public class MatchServiceImpl implements MatchService {
                     .wickets(0)
                     .legalBalls(0)
                     .maxOvers(20)
+                    .seriesName("Neon Trophy T20 Series 2026")
+                    .venue("Neon Arena, Mumbai")
+                    .matchDate(Instant.now())
+                    .currentStriker("R. Sharma")
+                    .currentNonStriker("S. Gill")
+                    .currentBowler("M. Starc")
                     .createdAt(Instant.now())
                     .build();
             matchRepository.save(demo);
@@ -91,6 +97,10 @@ public class MatchServiceImpl implements MatchService {
                 CricketMath.calculateRunRate(m.getCurrentScore(), m.getLegalBalls()),
                 m.getTarget(),
                 m.getMaxOvers(),
+                m.getSeriesName(),
+                m.getVenue(),
+                m.getMatchDate(),
+                m.getResultText(),
                 m.getCreatedAt()
         );
     }

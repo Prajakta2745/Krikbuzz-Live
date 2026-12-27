@@ -75,16 +75,16 @@ export function AuthModal() {
             className="glass-card relative w-full max-w-md rounded-2xl p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <button
-              onClick={closeAuthModal}
-              aria-label="Close modal"
-              className="absolute right-4 top-4 rounded-lg p-1.5 text-neon-muted hover:bg-slate-700/60 hover:text-white"
-            >
+              <button
+                onClick={closeAuthModal}
+                aria-label="Close modal"
+                className="absolute right-4 top-4 rounded-lg p-1.5 text-cricket-muted hover:bg-stadium-card hover:text-cricket-text"
+              >
               <X className="h-4 w-4" />
             </button>
 
             <div className="mb-5">
-              <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-neon-green/30 bg-neon-green/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-neon-green">
+              <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-gold">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 JWT Secured
               </div>
@@ -190,7 +190,7 @@ export function AuthModal() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full rounded-xl bg-neon-green py-2.5 text-sm font-bold text-slate-950 transition hover:brightness-110 disabled:opacity-60 shadow-neon-green"
+                className="w-full rounded-xl bg-gold py-2.5 text-sm font-bold text-stadium-bg transition hover:brightness-110 disabled:opacity-60 shadow-gold-glow"
               >
                 {loading
                   ? "Authenticating..."
@@ -208,14 +208,14 @@ export function AuthModal() {
                 <button
                   type="button"
                   onClick={() => fillDemo("fan")}
-                  className="rounded-lg border border-stadium-border bg-stadium-bg px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-neon-green/50"
+                  className="rounded-lg border border-stadium-border bg-stadium-bg px-3 py-1.5 text-xs font-medium text-cricket-text hover:border-mint/50"
                 >
                   Demo Fan
                 </button>
                 <button
                   type="button"
                   onClick={() => fillDemo("admin")}
-                  className="rounded-lg border border-neon-purple/40 bg-neon-purple/10 px-3 py-1.5 text-xs font-medium text-purple-200 hover:bg-neon-purple/20"
+                  className="rounded-lg border border-gold/45 bg-gold/15 px-3 py-1.5 text-xs font-medium text-gold hover:bg-gold/25"
                 >
                   Demo Admin
                 </button>

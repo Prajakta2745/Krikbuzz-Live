@@ -6,18 +6,21 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/matches/{id}/leaderboard")
 @RequiredArgsConstructor
 public class LeaderboardController {
 
     private final LeaderboardService leaderboardService;
 
-    @GetMapping
+    @GetMapping("/api/matches/{id}/leaderboard")
     public ResponseEntity<LeaderboardResponse> getLeaderboard(@PathVariable String id) {
         return ResponseEntity.ok(leaderboardService.getLeaderboard(id));
+    }
+
+    @GetMapping("/api/leaderboard")
+    public ResponseEntity<LeaderboardResponse> getOverallLeaderboard() {
+        return ResponseEntity.ok(leaderboardService.getOverallLeaderboard());
     }
 }

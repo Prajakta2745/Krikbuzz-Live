@@ -25,11 +25,14 @@ public class CricketDeliveryGenerator {
 
         int overIndex = match.getLegalBalls() / 6;
         int strikerIdx = Math.min(10, match.getWickets() + (match.getLegalBalls() % 2));
+        int nonStrikerIdx = Math.min(10, match.getWickets() + ((match.getLegalBalls() + 1) % 2));
 
         String batsman = rosterProvider.getBatter(battingTeam, strikerIdx);
+        String nonStriker = rosterProvider.getBatter(battingTeam, nonStrikerIdx);
         String bowler = rosterProvider.getBowler(bowlingTeam, overIndex);
 
-        int roll = ThreadLocalRandom.current().nextInt(100);
+        ThreadLocalRandom rng = ThreadLocalRandom.current();
+        int roll = rng.nextInt(100);
 
         int runs = 0;
         int extras = 0;
@@ -39,42 +42,53 @@ public class CricketDeliveryGenerator {
         String dismissalType = null;
 
         if (roll < 28) {
-            // Dot ball (28%)
             runs = 0;
         } else if (roll < 56) {
-            // Single (28%)
             runs = 1;
         } else if (roll < 68) {
-            // Double (12%)
             runs = 2;
         } else if (roll < 70) {
-            // Triple (2%)
             runs = 3;
         } else if (roll < 82) {
-            // Boundary FOUR (12%)
             runs = 4;
         } else if (roll < 88) {
-            // SIX (6%)
             runs = 6;
         } else if (roll < 93) {
-            // Wicket (5%)
             wicket = true;
-            dismissalType = DISMISSAL_TYPES.get(ThreadLocalRandom.current().nextInt(DISMISSAL_TYPES.size()));
+            dismissalType = DISMISSAL_TYPES.get(rng.nextInt(DISMISSAL_TYPES.size()));
         } else if (roll < 97) {
-            // Wide (4%) - illegal delivery
             extras = 1;
             extraType = ExtraType.WIDE;
             legal = false;
         } else {
-            // No-ball (3%) - illegal delivery
             extras = 1;
             extraType = ExtraType.NO_BALL;
             legal = false;
-            runs = ThreadLocalRandom.current().nextBoolean() ? 1 : 0;
+            runs = rng.nextBoolean() ? 1 : 0;
+        }
+
+        // Normalized pitch landing coordinates (x: 0=off side to 1=leg side, y: 0=batter crease to 1=good/short)
+        double pitchX = extraType == ExtraType.WIDE ? (rng.nextBoolean() ? 0.14 : 0.86) : round2(0.28 + rng.nextDouble() * 0.44);
+        double pitchY = wicket ? round2(0.18 + rng.nextDouble() * 0.35) : round2(0.12 + rng.nextDouble() * 0.68);
+
+        // Wagon wheel angle (degrees 0..360) and normalized distance (0..1)
+        Double wagonAngle = null;
+        Double wagonDistance = null;
+        if (runs > 0 || wicket) {
+            wagonAngle = round2(rng.nextDouble() * 360.0);
+            wagonDistance = switch (runs) {
+                case 6 -> round2(0.92 + rng.nextDouble() * 0.08);
+                case 4 -> round2(0.84 + rng.nextDouble() * 0.08);
+                case 3 -> round2(0.65 + rng.nextDouble() * 0.15);
+                case 2 -> round2(0.50 + rng.nextDouble() * 0.20);
+                case 1 -> round2(0.28 + rng.nextDouble() * 0.28);
+                default -> round2(0.22 + rng.nextDouble() * 0.45);
+            };
         }
 
         return Ball.builder()
                 .batsman(batsman)
+                .nonStriker(nonStriker)
                 .bowler(bowler)
                 .runs(runs)
                 .extras(extras)
@@ -82,7 +96,16 @@ public class CricketDeliveryGenerator {
                 .legal(legal)
                 .wicket(wicket)
                 .dismissalType(dismissalType)
+                .pitchX(pitchX)
+                .pitchY(pitchY)
+                .wagonAngle(wagonAngle)
+                .wagonDistance(wagonDistance)
+                .commentarySource("INSTANT")
                 .commentary("")
                 .build();
+    }
+
+    private double round2(double v) {
+        return Math.round(v * 100.0) / 100.0;
     }
 }

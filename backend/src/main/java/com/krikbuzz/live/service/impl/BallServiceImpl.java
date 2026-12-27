@@ -10,11 +10,7 @@ import com.krikbuzz.live.entity.MatchStatus;
 import com.krikbuzz.live.exception.ResourceNotFoundException;
 import com.krikbuzz.live.repository.BallRepository;
 import com.krikbuzz.live.repository.MatchRepository;
-import com.krikbuzz.live.service.BallService;
-import com.krikbuzz.live.service.CommentaryService;
-import com.krikbuzz.live.service.MatchService;
-import com.krikbuzz.live.service.PredictionService;
-import com.krikbuzz.live.service.ScoreboardService;
+import com.krikbuzz.live.service.*;
 import com.krikbuzz.live.util.CricketMath;
 import com.krikbuzz.live.websocket.MatchEventBroadcaster;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +34,8 @@ public class BallServiceImpl implements BallService {
     private final ScoreboardService scoreboardService;
     private final PredictionService predictionService;
     private final CommentaryService commentaryService;
+    private final AiInsightsService aiInsightsService;
+    private final NotificationService notificationService;
     private final MatchEventBroadcaster broadcaster;
 
     @Override
@@ -45,7 +43,7 @@ public class BallServiceImpl implements BallService {
     public BallsResponse getBallsSince(String matchId, long sinceSeq) {
         matchService.getMatchOrThrow(matchId);
         List<BallDto> balls = ballRepository
-                .findByMatchIdAndSeqGreaterThanOrderBySeqAsc(matchId, Math.max(0L, sinceSeq))
+                .findByMatchIdAndUndoneFalseAndSeqGreaterThanOrderBySeqAsc(matchId, Math.max(0L, sinceSeq))
                 .stream()
                 .map(this::toDto)
                 .toList();
@@ -62,6 +60,7 @@ public class BallServiceImpl implements BallService {
                 ball.getOver(),
                 ball.getBall(),
                 ball.getBatsman(),
+                ball.getNonStriker(),
                 ball.getBowler(),
                 ball.getRuns(),
                 ball.getExtras(),
@@ -69,6 +68,11 @@ public class BallServiceImpl implements BallService {
                 ball.isLegal(),
                 ball.isWicket(),
                 ball.getDismissalType(),
+                ball.getPitchX(),
+                ball.getPitchY(),
+                ball.getWagonAngle(),
+                ball.getWagonDistance(),
+                ball.getCommentarySource() != null ? ball.getCommentarySource() : "INSTANT",
                 ball.getCommentary(),
                 ball.getCreatedAt()
         );
@@ -92,7 +96,11 @@ public class BallServiceImpl implements BallService {
         incomingBall.setInnings(innings);
         incomingBall.setOver(overNumber);
         incomingBall.setBall(ballNumber);
+        incomingBall.setUndone(false);
         incomingBall.setCreatedAt(Instant.now());
+        if (incomingBall.getCommentarySource() == null || incomingBall.getCommentarySource().isBlank()) {
+            incomingBall.setCommentarySource("INSTANT");
+        }
 
         // Instant deterministic commentary so live score & broadcast never wait on AI APIs.
         String instantCommentary = commentaryService.buildInstantCommentary(incomingBall);
@@ -109,6 +117,11 @@ public class BallServiceImpl implements BallService {
         if (savedBall.isLegal()) {
             match.setLegalBalls(match.getLegalBalls() + 1);
         }
+        match.setCurrentStriker(savedBall.getBatsman());
+        if (savedBall.getNonStriker() != null) {
+            match.setCurrentNonStriker(savedBall.getNonStriker());
+        }
+        match.setCurrentBowler(savedBall.getBowler());
 
         // Check if an over just completed -> score predictions for that over!
         boolean overCompleted = savedBall.isLegal() && (match.getLegalBalls() % 6 == 0);
@@ -125,15 +138,29 @@ public class BallServiceImpl implements BallService {
                 && match.getTarget() != null
                 && match.getCurrentScore() >= match.getTarget();
 
+        boolean firstInningsJustCompleted = false;
+        boolean matchJustCompleted = false;
+        String finalResult = null;
+        int firstInningsTotal = 0;
+
         if (match.getCurrentInnings() == 1 && inningsEnded) {
-            match.setFirstInningsScore(match.getCurrentScore());
-            match.setTarget(match.getCurrentScore() + 1);
+            firstInningsJustCompleted = true;
+            firstInningsTotal = match.getCurrentScore();
+            match.setFirstInningsScore(firstInningsTotal);
+            match.setTarget(firstInningsTotal + 1);
             match.setCurrentInnings(2);
             match.setCurrentScore(0);
             match.setWickets(0);
             match.setLegalBalls(0);
             match.setStatus(MatchStatus.LIVE);
         } else if (match.getCurrentInnings() == 2 && (inningsEnded || chaseWon)) {
+            matchJustCompleted = true;
+            if (chaseWon) {
+                finalResult = match.getTeamB() + " won by " + (10 - match.getWickets()) + " wickets!";
+            } else {
+                int margin = Math.max(0, (match.getFirstInningsScore() != null ? match.getFirstInningsScore() : 0) - match.getCurrentScore());
+                finalResult = margin == 0 ? "Match tied!" : match.getTeamA() + " won by " + margin + " runs!";
+            }
             if ("demo".equals(match.getId())) {
                 // Always-live demo match seamlessly rolls into a fresh innings cycle
                 match.setFirstInningsScore(null);
@@ -144,6 +171,7 @@ public class BallServiceImpl implements BallService {
                 match.setLegalBalls(0);
                 match.setStatus(MatchStatus.LIVE);
             } else {
+                match.setResultText(finalResult);
                 match.setStatus(MatchStatus.COMPLETED);
             }
         }
@@ -152,7 +180,7 @@ public class BallServiceImpl implements BallService {
 
         int nextBaseOver = (match.getLegalBalls() / 6) + 1;
         boolean currentOverHasAnyBall = !overCompleted && (match.getLegalBalls() % 6 > 0 || !savedBall.isLegal())
-                && ballRepository.existsByMatchIdAndInningsAndOver(matchId, match.getCurrentInnings(), nextBaseOver);
+                && ballRepository.existsByMatchIdAndInningsAndOverAndUndoneFalse(matchId, match.getCurrentInnings(), nextBaseOver);
 
         ScoreboardDto scoreboard = scoreboardService.buildScoreboard(
                 match, savedBall.getSeq(), savedBall.getCommentary(), currentOverHasAnyBall
@@ -160,14 +188,55 @@ public class BallServiceImpl implements BallService {
 
         final WsBallEvent ballEvent = WsBallEvent.from(toDto(savedBall), scoreboard);
         final boolean notifyLeaderboard = overCompleted;
+        final boolean notifyFirstInn = firstInningsJustCompleted;
+        final boolean notifyMatchDone = matchJustCompleted;
+        final String resultSnapshot = finalResult;
+        final int firstScoreSnapshot = firstInningsTotal;
         final String savedBallId = savedBall.getId();
         final Ball snapshotBall = savedBall;
+        final String matchTitle = match.getTitle();
+        final String teamA = match.getTeamA();
+        final String battingTeam = scoreboard.battingTeam();
+        final int curScore = scoreboard.currentScore();
+        final int curWickets = scoreboard.wickets();
 
         Runnable afterCommitTask = () -> {
             // Broadcast ball event immediately after DB commit (never blocked by AI)
             broadcaster.broadcastBall(matchId, ballEvent);
             if (notifyLeaderboard) {
                 broadcaster.broadcastLeaderboardUpdated(matchId, innings, overNumber);
+            }
+            try {
+                if (snapshotBall.getSeq() == 1L) {
+                    notificationService.emitOnce(matchId, matchId + ":started", "MATCH_STARTED",
+                            "Match Started!", matchTitle + " is now LIVE!");
+                }
+                if (snapshotBall.isWicket()) {
+                    notificationService.emitOnce(
+                            matchId,
+                            matchId + ":wicket:" + snapshotBall.getSeq(),
+                            "WICKET",
+                            "WICKET! " + snapshotBall.getBatsman() + " OUT",
+                            snapshotBall.getBowler() + " strikes (" + (snapshotBall.getDismissalType() != null ? snapshotBall.getDismissalType() : "out")
+                                    + "). Score: " + battingTeam + " " + curScore + "/" + curWickets
+                    );
+                }
+                if (notifyFirstInn) {
+                    notificationService.emitOnce(matchId, matchId + ":inn1:done:" + snapshotBall.getSeq(), "INNINGS_COMPLETE",
+                            "Innings 1 Complete!", teamA + " scored " + firstScoreSnapshot + ". Target: " + (firstScoreSnapshot + 1));
+                }
+                if (notifyMatchDone) {
+                    notificationService.emitOnce(matchId, matchId + ":done:" + snapshotBall.getSeq(), "MATCH_COMPLETE",
+                            "Match Finished!", resultSnapshot);
+                }
+            } catch (Exception ex) {
+                log.error("Post-commit notification failed for match={} seq={}", matchId, snapshotBall.getSeq(), ex);
+            }
+            if (notifyFirstInn) {
+                aiInsightsService.generateInningsSummaryAsync(matchId, 1);
+            }
+            if (notifyMatchDone) {
+                aiInsightsService.generateMatchRecapAsync(matchId, resultSnapshot);
             }
             // Kick off non-blocking async AI commentary enrichment
             commentaryService.generateAndPublishAiCommentaryAsync(
@@ -194,6 +263,7 @@ public class BallServiceImpl implements BallService {
     public void updateCommentary(String ballId, String matchId, long seq, String commentary) {
         ballRepository.findById(ballId).ifPresent(ball -> {
             ball.setCommentary(commentary);
+            ball.setCommentarySource("AI");
             ballRepository.save(ball);
             broadcaster.broadcastCommentaryUpdate(matchId, seq, commentary);
         });

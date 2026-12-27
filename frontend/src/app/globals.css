@@ -4,39 +4,58 @@
 
 :root {
   color-scheme: dark;
+  --kb-bg: #101D32;
+  --kb-secondary: #172B45;
+  --kb-card: #213D59;
+  --kb-border: #2E4E6E;
+  --kb-gold: #F5B942;
+  --kb-mint: #63D7C0;
+  --kb-text: #F4F5F7;
+  --kb-muted: #AABBD0;
+  --kb-success: #39C98A;
+  --kb-error: #F05D6D;
 }
 
 html,
 body {
-  background-color: #0F172A;
-  color: #F8FAFC;
+  background-color: #101D32;
+  color: #F4F5F7;
   overflow-x: hidden;
 }
 
-/* Subtle Neon Stadium radial ambience */
+/* Midnight Stadium cinematic ambient backdrop */
 body {
   background-image:
-    radial-gradient(ellipse 80% 45% at 15% -5%, rgba(34, 197, 94, 0.11), transparent 60%),
-    radial-gradient(ellipse 70% 40% at 90% 0%, rgba(139, 92, 246, 0.14), transparent 55%),
-    radial-gradient(ellipse 60% 40% at 50% 100%, rgba(17, 24, 39, 0.9), transparent 70%);
+    radial-gradient(ellipse 80% 42% at 12% -6%, rgba(245, 185, 66, 0.10), transparent 60%),
+    radial-gradient(ellipse 70% 40% at 92% 0%, rgba(99, 215, 192, 0.10), transparent 58%),
+    linear-gradient(180deg, #101D32 0%, #13233B 55%, #0D1829 100%);
   background-attachment: fixed;
 }
 
 @layer utilities {
   .glass-card {
-    background: rgba(30, 41, 59, 0.72);
+    background: linear-gradient(160deg, rgba(33, 61, 89, 0.78), rgba(23, 43, 69, 0.88));
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(51, 65, 85, 0.85);
-    box-shadow: 0 12px 40px -12px rgba(2, 6, 23, 0.75);
+    border: 1px solid rgba(46, 78, 110, 0.85);
+    box-shadow: 0 14px 36px -14px rgba(5, 12, 24, 0.65);
   }
 
+  .glass-card-gold {
+    background: linear-gradient(155deg, rgba(33, 61, 89, 0.85), rgba(245, 185, 66, 0.10));
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(245, 185, 66, 0.42);
+    box-shadow: 0 12px 34px -14px rgba(245, 185, 66, 0.25);
+  }
+
+  .glass-card-mint,
   .glass-card-purple {
-    background: linear-gradient(145deg, rgba(30, 41, 59, 0.82), rgba(76, 29, 149, 0.22));
+    background: linear-gradient(150deg, rgba(23, 43, 69, 0.90), rgba(99, 215, 192, 0.12));
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(139, 92, 246, 0.45);
-    box-shadow: 0 0 28px -8px rgba(139, 92, 246, 0.45);
+    border: 1px solid rgba(99, 215, 192, 0.38);
+    box-shadow: 0 12px 34px -14px rgba(99, 215, 192, 0.25);
   }
 
   .tabular-score {
@@ -52,18 +71,24 @@ body {
   }
 }
 
-/* Custom slim dark scrollbar */
+/* Smooth focus visibility for keyboard accessibility */
+:focus-visible {
+  outline: 2px solid #F5B942;
+  outline-offset: 2px;
+}
+
+/* Slim Midnight scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0F172A;
+  background: #101D32;
 }
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #2E4E6E;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #3F688F;
 }

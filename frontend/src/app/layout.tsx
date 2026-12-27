@@ -18,9 +18,9 @@ const rajdhani = Rajdhani({
 });
 
 export const metadata: Metadata = {
-  title: "Krikbuzz Live — Real-Time Cricket Match Centre with AI",
+  title: "Krikbuzz Live — Every Ball. Every Fan. Every Insight.",
   description:
-    "Neon Stadium live cricket match centre powered by Spring Boot WebSockets, predictions, real-time fan chat with AI moderation, and grounded Ask the Match.",
+    "AI-powered real-time cricket match centre with live WebSocket ball-by-ball updates, over predictions, competitive leaderboards, moderated fan chat, and grounded Ask the Match AI.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0F172A",
+  themeColor: "#101D32",
   width: "device-width",
   initialScale: 1,
 };
@@ -42,7 +42,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${inter.variable} ${rajdhani.variable} dark`}>
-      <body className="font-sans bg-stadium-bg text-neon-text antialiased min-h-screen selection:bg-neon-purple/40 selection:text-white">
+      <body className="font-sans bg-stadium-bg text-cricket-text antialiased min-h-screen selection:bg-gold/35 selection:text-white">
         <Providers>
           <PwaRegistrar />
           {children}

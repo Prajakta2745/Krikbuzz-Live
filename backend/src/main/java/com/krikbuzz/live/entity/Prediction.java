@@ -55,6 +55,18 @@ public class Prediction {
     @Column(name = "points")
     private Integer points;
 
+    @Column(name = "actual_runs")
+    private Integer actualRuns;
+
+    @Column(name = "result_status", length = 20)
+    private String resultStatus;
+
+    @Column(name = "result_message", length = 200)
+    private String resultMessage;
+
+    @Column(name = "scored_at")
+    private Instant scoredAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -65,6 +77,9 @@ public class Prediction {
         }
         if (this.createdAt == null) {
             this.createdAt = Instant.now();
+        }
+        if (this.resultStatus == null || this.resultStatus.isBlank()) {
+            this.resultStatus = "PENDING";
         }
     }
 }

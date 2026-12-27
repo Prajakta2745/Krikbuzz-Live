@@ -46,12 +46,13 @@ class AuthAndSecurityIntegrationTest {
                 }
                 """;
         MvcResult result = mockMvc.perform(post("/api/auth/signup")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.token").isNotEmpty())
-                .andExpect(jsonPath("$.user.role").value("FAN"))
-                .andReturn();
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(body))
+    .andDo(org.springframework.test.web.servlet.result.MockMvcResultHandlers.print())
+    .andExpect(status().isCreated())
+    .andExpect(jsonPath("$.token").isNotEmpty())
+    .andExpect(jsonPath("$.user.role").value("FAN"))
+    .andReturn();
 
         JsonNode json = objectMapper.readTree(result.getResponse().getContentAsString());
         String fanToken = json.get("token").asText();

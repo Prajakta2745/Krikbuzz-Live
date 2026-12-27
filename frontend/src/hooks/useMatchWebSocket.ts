@@ -9,7 +9,7 @@ import {
   loadOfflineScoreboard,
 } from "@/lib/offlineCache";
 import { useMatchStore } from "@/store/useMatchStore";
-import { BallDto, ScoreboardDto, WsEvent } from "@/types/cricket";
+import { BallDto, NotificationEventDto, ScoreboardDto, WsEvent } from "@/types/cricket";
 import { useHaptics } from "./useHaptics";
 import { useOnlineStatus } from "./useOnlineStatus";
 
@@ -21,37 +21,47 @@ export function useMatchWebSocket(matchId: string) {
   const heartbeatRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const attemptRef = useRef(0);
   const isReplayWindowRef = useRef(true);
+  const replayBufferRef = useRef<BallDto[]>([]);
+  const replayScoreboardRef = useRef<ScoreboardDto | null>(null);
+  const shownNotifsRef = useRef<Set<string>>(new Set());
 
   const {
     setMatchId,
     setScoreboard,
     hydrateFromCache,
     upsertBall,
+    upsertBallsBatch,
+    removeUndoneBall,
     updateBallCommentary,
     appendChatMessage,
+    setNotifications,
+    prependNotification,
     setConnectionState,
     triggerCatchUp,
     clearCatchUp,
     bumpLeaderboardVersion,
+    bumpDataVersion,
     clearFlash,
   } = useMatchStore();
 
   useEffect(() => {
     setMatchId(matchId);
-    // Hydrate last-known offline snapshot immediately so UI never starts blank
     hydrateFromCache(
       loadOfflineScoreboard(matchId),
       loadOfflineBalls(matchId),
       loadLastSeq(matchId)
     );
 
-    // Fetch latest scoreboard snapshot immediately over REST
     apiFetch<ScoreboardDto>(`/api/matches/${encodeURIComponent(matchId)}/scoreboard`)
       .then((sb) => setScoreboard(sb))
-      .catch(() => {
-        // Offline or backend starting up — cached snapshot stays visible
-      });
-  }, [matchId, setMatchId, hydrateFromCache, setScoreboard]);
+      .catch(() => {});
+
+    apiFetch<{ notifications: NotificationEventDto[] }>(
+      `/api/matches/${encodeURIComponent(matchId)}/notifications`
+    )
+      .then((res) => setNotifications(res.notifications || []))
+      .catch(() => {});
+  }, [matchId, setMatchId, hydrateFromCache, setScoreboard, setNotifications]);
 
   useEffect(() => {
     if (!isOnline) {
@@ -68,11 +78,12 @@ export function useMatchWebSocket(matchId: string) {
     const connect = () => {
       if (disposed) return;
       const since = Math.max(useMatchStore.getState().lastSeq, loadLastSeq(matchId));
-      // If first fresh load with seq 0, pull only recent history cleanly via WS replay
       const url = `${WS_BASE_URL}?matchId=${encodeURIComponent(matchId)}&since=${since}`;
 
       setConnectionState(since > 0 ? "replaying" : "connecting");
       isReplayWindowRef.current = true;
+      replayBufferRef.current = [];
+      replayScoreboardRef.current = null;
 
       let socket: WebSocket;
       try {
@@ -105,6 +116,7 @@ export function useMatchWebSocket(matchId: string) {
               over: data.over,
               ball: data.ball,
               batsman: data.batsman,
+              nonStriker: data.nonStriker,
               bowler: data.bowler,
               runs: data.runs,
               extras: data.extras,
@@ -112,11 +124,21 @@ export function useMatchWebSocket(matchId: string) {
               isLegal: data.isLegal,
               isWicket: data.isWicket,
               dismissalType: data.dismissalType,
+              pitchX: data.pitchX,
+              pitchY: data.pitchY,
+              wagonAngle: data.wagonAngle,
+              wagonDistance: data.wagonDistance,
+              commentarySource: data.commentarySource,
               commentary: data.commentary,
               createdAt: data.createdAt,
             };
+            if (isReplayWindowRef.current) {
+              replayBufferRef.current.push(ball);
+              if (data.scoreboard) replayScoreboardRef.current = data.scoreboard;
+              return;
+            }
             const inserted = upsertBall(ball, data.scoreboard);
-            if (inserted && !isReplayWindowRef.current) {
+            if (inserted) {
               if (ball.isWicket) {
                 triggerWicket();
                 setTimeout(() => clearFlash(), 1400);
@@ -130,14 +152,29 @@ export function useMatchWebSocket(matchId: string) {
             return;
           }
 
+          if (data.type === "ball_undone") {
+            removeUndoneBall(data.seq, data.scoreboard);
+            return;
+          }
+
+          if (data.type === "scoreboard_update") {
+            setScoreboard(data.scoreboard);
+            bumpDataVersion();
+            return;
+          }
+
           if (data.type === "replay_complete") {
             isReplayWindowRef.current = false;
+            const buffered = replayBufferRef.current;
+            const sbSnap = replayScoreboardRef.current;
+            replayBufferRef.current = [];
+            replayScoreboardRef.current = null;
+            const inserted = upsertBallsBatch(buffered, sbSnap);
             setConnectionState("live");
-            if (data.replayedCount > 0 && since > 0) {
-              triggerCatchUp(data.replayedCount);
+            if (inserted > 0 && since > 0) {
+              triggerCatchUp(inserted);
               setTimeout(() => clearCatchUp(), 3800);
             }
-            // Refresh scoreboard snapshot if balls list was empty
             if (!useMatchStore.getState().scoreboard) {
               apiFetch<ScoreboardDto>(`/api/matches/${encodeURIComponent(matchId)}/scoreboard`)
                 .then((sb) => setScoreboard(sb))
@@ -147,7 +184,7 @@ export function useMatchWebSocket(matchId: string) {
           }
 
           if (data.type === "commentary_update") {
-            updateBallCommentary(data.seq, data.commentary);
+            updateBallCommentary(data.seq, data.commentary, data.source || "AI");
             return;
           }
 
@@ -160,23 +197,48 @@ export function useMatchWebSocket(matchId: string) {
             bumpLeaderboardVersion();
             return;
           }
+
+          if (data.type === "summary_ready") {
+            bumpDataVersion();
+            return;
+          }
+
+          if (data.type === "notification") {
+            const notif = data.notification;
+            prependNotification(notif);
+            // Trigger native Notification API if user granted permission & not duplicate
+            if (
+              typeof window !== "undefined" &&
+              "Notification" in window &&
+              Notification.permission === "granted" &&
+              !shownNotifsRef.current.has(notif.id)
+            ) {
+              shownNotifsRef.current.add(notif.id);
+              try {
+                new Notification(notif.title, {
+                  body: notif.body,
+                  icon: "/icons/icon-192.svg",
+                  tag: notif.id,
+                });
+              } catch {
+                // fallback silently
+              }
+            }
+            return;
+          }
         } catch {
           // ignore malformed frames
         }
       };
 
-      socket.onerror = () => {
-        setConnectionState("error");
-      };
+      socket.onerror = () => setConnectionState("error");
 
       socket.onclose = () => {
         if (heartbeatRef.current) {
           clearInterval(heartbeatRef.current);
           heartbeatRef.current = null;
         }
-        if (!disposed) {
-          scheduleReconnect();
-        }
+        if (!disposed) scheduleReconnect();
       };
     };
 
@@ -204,12 +266,16 @@ export function useMatchWebSocket(matchId: string) {
     matchId,
     isOnline,
     upsertBall,
+    upsertBallsBatch,
+    removeUndoneBall,
     updateBallCommentary,
     appendChatMessage,
+    prependNotification,
     setConnectionState,
     triggerCatchUp,
     clearCatchUp,
     bumpLeaderboardVersion,
+    bumpDataVersion,
     clearFlash,
     setScoreboard,
     triggerBoundary,

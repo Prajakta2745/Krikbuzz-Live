@@ -3,7 +3,9 @@ package com.krikbuzz.live.dto.auth;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record SignupRequest(
         @NotBlank(message = "Name is required")
         @Size(min = 2, max = 120, message = "Name must be between 2 and 120 characters")

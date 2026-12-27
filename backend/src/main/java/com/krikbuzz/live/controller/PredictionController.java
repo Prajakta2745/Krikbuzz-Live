@@ -14,13 +14,12 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/matches/{id}/predictions")
 @RequiredArgsConstructor
 public class PredictionController {
 
     private final PredictionService predictionService;
 
-    @PostMapping
+    @PostMapping("/api/matches/{id}/predictions")
     public ResponseEntity<PredictionResponse> submitPrediction(
             @PathVariable String id,
             @AuthenticationPrincipal UserPrincipal principal,
@@ -30,11 +29,18 @@ public class PredictionController {
                 .body(predictionService.submitPrediction(id, principal.getId(), request));
     }
 
-    @GetMapping("/me")
+    @GetMapping("/api/matches/{id}/predictions/me")
     public ResponseEntity<List<PredictionResponse>> getMyPredictions(
             @PathVariable String id,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
         return ResponseEntity.ok(predictionService.getUserPredictions(id, principal.getId()));
+    }
+
+    @GetMapping("/api/predictions/me")
+    public ResponseEntity<List<PredictionResponse>> getAllMyPredictions(
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        return ResponseEntity.ok(predictionService.getAllUserPredictions(principal.getId()));
     }
 }

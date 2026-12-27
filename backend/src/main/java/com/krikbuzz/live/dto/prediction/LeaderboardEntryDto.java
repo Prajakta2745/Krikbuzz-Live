@@ -7,6 +7,8 @@ public record LeaderboardEntryDto(
         int totalPoints,
         int totalPredictions,
         int exactHits,
-        int adjacentHits
+        int adjacentHits,
+        int missedPredictions,
+        double accuracy
 ) {
 }

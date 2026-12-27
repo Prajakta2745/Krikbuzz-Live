@@ -1,12 +1,12 @@
 {
-  "name": "Krikbuzz Live — Neon Stadium",
+  "name": "Krikbuzz Live — Every Ball. Every Fan. Every Insight.",
   "short_name": "Krikbuzz Live",
-  "description": "Real-time AI cricket match centre with live ball-by-ball updates, predictions, fan chat, and Ask the Match.",
+  "description": "AI-powered real-time cricket match centre with live scores, over predictions, leaderboards, fan chat, and Ask the Match AI.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0F172A",
-  "theme_color": "#0F172A",
+  "background_color": "#101D32",
+  "theme_color": "#101D32",
   "icons": [
     {
       "src": "/icons/icon-192.svg",

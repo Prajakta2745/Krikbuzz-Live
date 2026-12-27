@@ -16,6 +16,10 @@ public record MatchSummaryDto(
         double runRate,
         Integer target,
         int maxOvers,
+        String seriesName,
+        String venue,
+        Instant matchDate,
+        String resultText,
         Instant createdAt
 ) {
 }

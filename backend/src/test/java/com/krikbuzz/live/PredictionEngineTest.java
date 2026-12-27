@@ -2,6 +2,7 @@ package com.krikbuzz.live;
 
 import com.krikbuzz.live.dto.prediction.LeaderboardResponse;
 import com.krikbuzz.live.dto.prediction.PredictionRequest;
+import com.krikbuzz.live.dto.prediction.PredictionResponse;
 import com.krikbuzz.live.entity.Ball;
 import com.krikbuzz.live.entity.Match;
 import com.krikbuzz.live.entity.MatchStatus;
@@ -11,10 +12,12 @@ import com.krikbuzz.live.entity.User;
 import com.krikbuzz.live.exception.BadRequestException;
 import com.krikbuzz.live.exception.ConflictException;
 import com.krikbuzz.live.repository.MatchRepository;
+import com.krikbuzz.live.repository.PredictionPointTransactionRepository;
 import com.krikbuzz.live.repository.UserRepository;
 import com.krikbuzz.live.service.BallService;
 import com.krikbuzz.live.service.LeaderboardService;
 import com.krikbuzz.live.service.PredictionService;
+import com.krikbuzz.live.service.impl.PredictionServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,6 +48,9 @@ class PredictionEngineTest {
 
     @Autowired
     private BallService ballService;
+
+    @Autowired
+    private PredictionPointTransactionRepository pointTransactionRepository;
 
     private String matchId;
     private User fan1;
@@ -94,14 +100,48 @@ class PredictionEngineTest {
             }
         }
 
+        // Calling scoreOver again MUST be idempotent and award zero additional points
+        int rescored = predictionService.scoreOver(matchId, 1, 1);
+        assertThat(rescored).isZero();
+
+        PredictionResponse p1 = predictionService.getUserPredictions(matchId, fan1.getId()).get(0);
+        PredictionResponse p2 = predictionService.getUserPredictions(matchId, fan2.getId()).get(0);
+        PredictionResponse p3 = predictionService.getUserPredictions(matchId, fan3.getId()).get(0);
+        assertThat(p1.actualRuns()).isEqualTo(4);
+        assertThat(p1.status()).isEqualTo("CORRECT");
+        assertThat(p1.resultMessage()).isEqualTo(PredictionServiceImpl.MSG_CORRECT);
+        assertThat(p2.status()).isEqualTo("ADJACENT");
+        assertThat(p2.resultMessage()).isEqualTo(PredictionServiceImpl.MSG_ADJACENT);
+        assertThat(p3.status()).isEqualTo("MISSED");
+        assertThat(p3.resultMessage()).isEqualTo(PredictionServiceImpl.MSG_MISSED);
+
+        // Verify cross-match history endpoint service returns persisted prediction with match title
+        assertThat(predictionService.getAllUserPredictions(fan1.getId()))
+                .anyMatch(p -> matchId.equals(p.matchId()) && "Prediction Match".equals(p.matchTitle()));
+
+        // Verify point transaction ledger recorded each awarded prediction exactly once
+        assertThat(pointTransactionRepository.findAll())
+                .filteredOn(tx -> matchId.equals(tx.getMatchId()))
+                .hasSize(3);
+
         LeaderboardResponse lb = leaderboardService.getLeaderboard(matchId);
         assertThat(lb.leaderboard()).hasSize(3);
         assertThat(lb.leaderboard().get(0).userId()).isEqualTo(fan1.getId());
         assertThat(lb.leaderboard().get(0).totalPoints()).isEqualTo(10);
+        assertThat(lb.leaderboard().get(0).exactHits()).isEqualTo(1);
+        assertThat(lb.leaderboard().get(0).missedPredictions()).isZero();
         assertThat(lb.leaderboard().get(1).userId()).isEqualTo(fan2.getId());
         assertThat(lb.leaderboard().get(1).totalPoints()).isEqualTo(3);
+        assertThat(lb.leaderboard().get(1).adjacentHits()).isEqualTo(1);
         assertThat(lb.leaderboard().get(2).userId()).isEqualTo(fan3.getId());
-        assertThat(lb.leaderboard().get(2).totalPoints()).isEqualTo(0);
+        assertThat(lb.leaderboard().get(2).totalPoints()).isZero();
+        assertThat(lb.leaderboard().get(2).missedPredictions()).isEqualTo(1);
+
+        // Overall leaderboard includes the match participants in descending point order
+        LeaderboardResponse overall = leaderboardService.getOverallLeaderboard();
+        assertThat(overall.matchId()).isEqualTo("overall");
+        assertThat(overall.leaderboard())
+                .anyMatch(e -> fan1.getId().equals(e.userId()) && e.totalPoints() == 10);
     }
 
     @Test

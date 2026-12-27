@@ -33,7 +33,6 @@ public class DemoMatchScheduler {
             }
             simulatorService.simulateNextBall(demoMatchId);
         } catch (Exception ex) {
-            log.warn("Simulator tick failed for match={}: {}", demoMatchId, ex.getMessage());
-        }
+        log.error("Simulator tick failed for match={}", demoMatchId, ex);        }
     }
 }

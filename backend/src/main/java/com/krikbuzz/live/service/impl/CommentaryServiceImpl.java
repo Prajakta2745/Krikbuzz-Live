@@ -32,23 +32,29 @@ public class CommentaryServiceImpl implements CommentaryService {
             List<String> lines = List.of(
                     "WICKET! Huge breakthrough — " + ball.getBatsman() + " departs (" + dismissal + ") off " + ball.getBowler() + "!",
                     "Timber! " + ball.getBowler() + " strikes! " + ball.getBatsman() + " has to walk back (" + dismissal + ").",
-                    "Electric scenes! " + ball.getBatsman() + " is gone (" + dismissal + ")! Pressure back on the batting side."
+                    "Electric scenes! " + ball.getBatsman() + " is gone (" + dismissal + ")! Pressure shifts immediately."
             );
             return pick(lines);
         }
         if (ball.getExtraType() == ExtraType.WIDE) {
-            return "Wide ball from " + ball.getBowler() + ". Extra run added, ball to be re-bowled.";
+            return "Wide ball from " + ball.getBowler() + ". Extra run added, delivery to be re-bowled.";
         }
         if (ball.getExtraType() == ExtraType.NO_BALL) {
             return "No-ball! " + ball.getBowler() + " oversteps. "
                     + (ball.getRuns() > 0 ? ball.getRuns() + " runs off the bat too! " : "")
-                    + "Free hit vibes!";
+                    + "Free hit opportunity coming up.";
+        }
+        if (ball.getExtraType() == ExtraType.BYE) {
+            return ball.getExtras() + " bye(s) sneaked through past the keeper.";
+        }
+        if (ball.getExtraType() == ExtraType.LEG_BYE) {
+            return ball.getExtras() + " leg bye(s) deflected off the pad.";
         }
         return switch (ball.getRuns()) {
             case 6 -> pick(List.of(
-                    "MAXIMUM! " + ball.getBatsman() + " launches " + ball.getBowler() + " into the Neon stands for SIX!",
-                    "Huge hit! " + ball.getBatsman() + " clears the rope effortlessly — six runs!",
-                    "Boom! Out of the park! Clean strike by " + ball.getBatsman() + " off " + ball.getBowler() + "."
+                    "MAXIMUM! " + ball.getBatsman() + " launches " + ball.getBowler() + " into the stands for SIX!",
+                    "Huge hit! " + ball.getBatsman() + " clears the boundary rope effortlessly — six runs!",
+                    "Clean strike by " + ball.getBatsman() + " off " + ball.getBowler() + " — sails all the way for six!"
             ));
             case 4 -> pick(List.of(
                     "FOUR! Cracked through the gap by " + ball.getBatsman() + " off " + ball.getBowler() + "!",
@@ -73,14 +79,13 @@ public class CommentaryServiceImpl implements CommentaryService {
     @Transactional
     public void generateAndPublishAiCommentaryAsync(String ballId, String matchId, Ball ball, ScoreboardDto scoreboard) {
         if (!aiClientRouter.isExternalAiEnabled()) {
-            // Instant commentary is already crisp and realistic; skip extra DB update in fallback mode.
             return;
         }
         try {
             String systemPrompt = """
                     You are an energetic live T20 cricket commentator for Krikbuzz Live.
-                    Write ONE punchy broadcast-style sentence (max 22 words) describing ONLY the exact ball data provided.
-                    Never invent stats, scores, or players not in the input. No quotes, no emojis.
+                    Write EXACTLY ONE punchy broadcast-style sentence (max 22 words) describing ONLY the exact ball data provided.
+                    NEVER invent player names, runs, wickets, shot zones, or scores not in the input. No quotes, no emojis.
                     """;
             String userPrompt = String.format(
                     "Over %d.%d | Batsman: %s | Bowler: %s | Runs: %d | Extras: %d (%s) | Wicket: %s (%s) | Score: %s %d/%d",
@@ -96,13 +101,22 @@ public class CommentaryServiceImpl implements CommentaryService {
             if (aiText != null && !aiText.isBlank() && aiText.length() <= 280) {
                 String trimmed = aiText.trim().replaceAll("^\"|\"$", "");
                 ballRepository.findById(ballId).ifPresent(entity -> {
-                    entity.setCommentary(trimmed);
-                    ballRepository.save(entity);
-                    broadcaster.broadcastCommentaryUpdate(matchId, entity.getSeq(), trimmed);
+                    if (!entity.isUndone() && !"AI".equals(entity.getCommentarySource())) {
+                        entity.setCommentary(trimmed);
+                        entity.setCommentarySource("AI");
+                        ballRepository.save(entity);
+                        broadcaster.broadcastCommentaryUpdate(matchId, entity.getSeq(), trimmed);
+                    }
                 });
             }
         } catch (Exception ex) {
-            log.debug("Async AI commentary fallback kept for seq={}: {}", ball.getSeq(), ex.getMessage());
+            log.debug("Async AI commentary fallback retained for seq={}: {}", ball.getSeq(), ex.getMessage());
+            ballRepository.findById(ballId).ifPresent(entity -> {
+                if ("INSTANT".equals(entity.getCommentarySource())) {
+                    entity.setCommentarySource("FALLBACK");
+                    ballRepository.save(entity);
+                }
+            });
         }
     }
 

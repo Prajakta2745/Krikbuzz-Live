@@ -18,6 +18,15 @@ public interface PredictionRepository extends JpaRepository<Prediction, String> 
 
     boolean existsByUserIdAndMatchIdAndInningsAndOver(String userId, String matchId, int innings, int over);
 
+    @Query("SELECT p FROM Prediction p JOIN FETCH p.match WHERE p.userId = :userId ORDER BY p.createdAt DESC")
+    List<Prediction> findAllByUserIdWithMatch(@Param("userId") String userId);
+
+    @Query("SELECT p FROM Prediction p JOIN FETCH p.match WHERE p.matchId = :matchId AND p.userId = :userId ORDER BY p.innings DESC, p.over DESC")
+    List<Prediction> findByMatchIdAndUserIdWithMatch(@Param("matchId") String matchId, @Param("userId") String userId);
+
     @Query("SELECT p FROM Prediction p JOIN FETCH p.user WHERE p.matchId = :matchId")
     List<Prediction> findAllByMatchIdWithUser(@Param("matchId") String matchId);
+
+    @Query("SELECT p FROM Prediction p JOIN FETCH p.user")
+    List<Prediction> findAllWithUser();
 }

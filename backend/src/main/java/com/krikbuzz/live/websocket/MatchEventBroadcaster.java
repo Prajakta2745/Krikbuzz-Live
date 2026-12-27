@@ -117,7 +117,43 @@ public class MatchEventBroadcaster {
                 "type", "commentary_update",
                 "matchId", matchId,
                 "seq", seq,
-                "commentary", commentary
+                "commentary", commentary,
+                "source", "AI"
+        );
+        broadcastAuxEvent(matchId, payload);
+    }
+
+    public void broadcastBallUndone(String matchId, long undoneSeq, com.krikbuzz.live.dto.match.ScoreboardDto scoreboard) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("type", "ball_undone");
+        payload.put("matchId", matchId);
+        payload.put("seq", undoneSeq);
+        payload.put("scoreboard", scoreboard);
+        broadcastAuxEvent(matchId, payload);
+    }
+
+    public void broadcastScoreboardUpdate(String matchId, com.krikbuzz.live.dto.match.ScoreboardDto scoreboard) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("type", "scoreboard_update");
+        payload.put("matchId", matchId);
+        payload.put("scoreboard", scoreboard);
+        broadcastAuxEvent(matchId, payload);
+    }
+
+    public void broadcastNotification(String matchId, com.krikbuzz.live.dto.notification.NotificationDtos.NotificationEventDto notification) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("type", "notification");
+        payload.put("matchId", matchId);
+        payload.put("notification", notification);
+        broadcastAuxEvent(matchId, payload);
+    }
+
+    public void broadcastSummaryReady(String matchId, int innings, String summaryType) {
+        Map<String, Object> payload = Map.of(
+                "type", "summary_ready",
+                "matchId", matchId,
+                "innings", innings,
+                "summaryType", summaryType
         );
         broadcastAuxEvent(matchId, payload);
     }
@@ -159,6 +195,10 @@ public class MatchEventBroadcaster {
     public int activeConnectionCount(String matchId) {
         Set<SessionState> states = sessionsByMatch.get(matchId);
         return states == null ? 0 : states.size();
+    }
+
+    public int totalActiveConnections() {
+        return sessionsByMatch.values().stream().mapToInt(Set::size).sum();
     }
 
     private void broadcastAuxEvent(String matchId, Object payload) {

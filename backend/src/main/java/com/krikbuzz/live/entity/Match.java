@@ -53,6 +53,27 @@ public class Match {
     @Column(name = "max_overs", nullable = false)
     private int maxOvers;
 
+    @Column(name = "series_name", length = 150)
+    private String seriesName;
+
+    @Column(name = "venue", length = 150)
+    private String venue;
+
+    @Column(name = "match_date")
+    private Instant matchDate;
+
+    @Column(name = "current_striker", length = 120)
+    private String currentStriker;
+
+    @Column(name = "current_non_striker", length = 120)
+    private String currentNonStriker;
+
+    @Column(name = "current_bowler", length = 120)
+    private String currentBowler;
+
+    @Column(name = "result_text", length = 200)
+    private String resultText;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

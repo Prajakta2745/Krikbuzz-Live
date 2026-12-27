@@ -24,9 +24,19 @@ export function getStoredToken(): string | null {
   }
 }
 
+export function clearStoredAuth(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem("krikbuzz_auth");
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export async function apiFetch<T>(
   path: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  timeoutMs = 12_000
 ): Promise<T> {
   const token = getStoredToken();
   const headers = new Headers(options.headers);
@@ -37,24 +47,41 @@ export async function apiFetch<T>(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers,
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    let message = `Request failed (${res.status})`;
-    let code: string | undefined;
-    try {
-      const data = await res.json();
-      message = data?.message || data?.error || message;
-      code = data?.error;
-    } catch {
-      // ignore non-json error body
-    }
-    throw new ApiError(message, res.status, code);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  if (options.signal) {
+    options.signal.addEventListener("abort", () => controller.abort(), { once: true });
   }
 
-  return res.json() as Promise<T>;
+  try {
+    const res = await fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      headers,
+      cache: "no-store",
+      signal: controller.signal,
+    });
+
+    if (!res.ok) {
+      let message = `Request failed (${res.status})`;
+      let code: string | undefined;
+      try {
+        const data = await res.json();
+        message = data?.message || data?.error || message;
+        code = data?.error;
+      } catch {
+        // ignore non-json error body
+      }
+      throw new ApiError(message, res.status, code);
+    }
+
+    return (await res.json()) as T;
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    if ((err as { name?: string })?.name === "AbortError") {
+      throw new ApiError("Request timed out — please check if the backend is running.", 408, "TIMEOUT");
+    }
+    throw new ApiError("Network error — unable to reach Krikbuzz Live backend.", 0, "NETWORK_ERROR");
+  } finally {
+    clearTimeout(timer);
+  }
 }

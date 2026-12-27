@@ -35,63 +35,63 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <div className="glass-card w-full max-w-md rounded-2xl p-6">
+    <main className="flex min-h-screen items-center justify-center p-4 bg-stadium-bg">
+      <div className="glass-card-gold w-full max-w-md rounded-2xl p-6">
         <Link
           href="/"
-          className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-neon-muted hover:text-white"
+          className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-cricket-muted hover:text-cricket-text"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Match Centre
         </Link>
 
-        <h1 className="font-display text-3xl font-bold text-white">
-          Sign In to <span className="text-neon-green">Krikbuzz</span>
+        <h1 className="font-display text-3xl font-bold text-cricket-text">
+          Sign In to <span className="text-gold">Krikbuzz Live</span>
         </h1>
-        <p className="mt-1 text-xs text-neon-muted">
-          Enter your credentials to predict overs and chat live.
+        <p className="mt-1 text-xs text-cricket-muted">
+          Every Ball. Every Fan. Every Insight.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-3">
           <div className="relative">
-            <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cricket-muted" />
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="fan@krikbuzz.live"
-              className="w-full rounded-xl border border-stadium-border bg-stadium-bg py-2.5 pl-9 pr-3 text-sm text-white outline-none focus:border-neon-green"
+              className="w-full rounded-xl border border-stadium-border bg-stadium-bg py-2.5 pl-9 pr-3 text-sm text-cricket-text outline-none focus:border-gold"
             />
           </div>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cricket-muted" />
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Password"
-              className="w-full rounded-xl border border-stadium-border bg-stadium-bg py-2.5 pl-9 pr-3 text-sm text-white outline-none focus:border-neon-green"
+              className="w-full rounded-xl border border-stadium-border bg-stadium-bg py-2.5 pl-9 pr-3 text-sm text-cricket-text outline-none focus:border-gold"
             />
           </div>
           {error && (
-            <div className="rounded-xl border border-neon-red/40 bg-neon-red/15 px-3 py-2 text-xs text-red-200">
+            <div className="rounded-xl border border-cricket-error/45 bg-cricket-error/15 px-3 py-2 text-xs text-rose-100">
               {error}
             </div>
           )}
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-neon-green py-2.5 text-sm font-bold text-slate-950 shadow-neon-green disabled:opacity-60"
+            className="w-full rounded-xl bg-gold py-2.5 text-sm font-bold text-stadium-bg shadow-gold-glow disabled:opacity-60 hover:brightness-110"
           >
             {loading ? "Signing in..." : "Sign In"}
           </button>
         </form>
 
-        <p className="mt-4 text-center text-xs text-neon-muted">
+        <p className="mt-4 text-center text-xs text-cricket-muted">
           New fan?{" "}
-          <Link href="/signup" className="font-semibold text-neon-green hover:underline">
+          <Link href="/signup" className="font-semibold text-mint hover:underline">
             Create an account
           </Link>
         </p>

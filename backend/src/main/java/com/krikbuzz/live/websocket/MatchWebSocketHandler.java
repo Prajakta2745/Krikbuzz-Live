@@ -36,8 +36,17 @@ public class MatchWebSocketHandler extends TextWebSocketHandler {
         MatchEventBroadcaster.SessionState state = broadcaster.registerReplayingSession(matchId, session, sinceSeq);
 
         try {
-            // Step 2: Replay missed deliveries in ascending sequence order
-            List<Ball> missedBalls = ballRepository.findByMatchIdAndSeqGreaterThanOrderBySeqAsc(matchId, sinceSeq);
+            // Step 2: Replay missed active deliveries in ascending sequence order.
+            // For fresh clients (since == 0), send only the latest 60 active balls so initial load stays fast
+            // even after hours of continuous demo simulation. Reconnecting clients (since > 0) receive every missed ball.
+            List<Ball> missedBalls;
+            if (sinceSeq <= 0L) {
+                List<Ball> latestDesc = ballRepository.findTop60ByMatchIdAndUndoneFalseOrderBySeqDesc(matchId);
+                missedBalls = new java.util.ArrayList<>(latestDesc);
+                java.util.Collections.reverse(missedBalls);
+            } else {
+                missedBalls = ballRepository.findByMatchIdAndUndoneFalseAndSeqGreaterThanOrderBySeqAsc(matchId, sinceSeq);
+            }
             ScoreboardDto currentScoreboard = null;
             try {
                 currentScoreboard = scoreboardService.getScoreboard(matchId);
@@ -55,6 +64,7 @@ public class MatchWebSocketHandler extends TextWebSocketHandler {
                         ball.getOver(),
                         ball.getBall(),
                         ball.getBatsman(),
+                        ball.getNonStriker(),
                         ball.getBowler(),
                         ball.getRuns(),
                         ball.getExtras(),
@@ -62,6 +72,11 @@ public class MatchWebSocketHandler extends TextWebSocketHandler {
                         ball.isLegal(),
                         ball.isWicket(),
                         ball.getDismissalType(),
+                        ball.getPitchX(),
+                        ball.getPitchY(),
+                        ball.getWagonAngle(),
+                        ball.getWagonDistance(),
+                        ball.getCommentarySource() != null ? ball.getCommentarySource() : "INSTANT",
                         ball.getCommentary(),
                         ball.getCreatedAt()
                 );

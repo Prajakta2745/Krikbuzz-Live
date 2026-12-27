@@ -24,14 +24,14 @@ public class ScoreboardServiceImpl implements ScoreboardService {
     @Transactional(readOnly = true)
     public ScoreboardDto getScoreboard(String matchId) {
         Match match = matchService.getMatchOrThrow(matchId);
-        Optional<Ball> latestBall = ballRepository.findTopByMatchIdOrderBySeqDesc(matchId);
+        Optional<Ball> latestBall = ballRepository.findTopByMatchIdAndUndoneFalseOrderBySeqDesc(matchId);
         long latestSeq = latestBall.map(Ball::getSeq).orElse(0L);
         String lastCommentary = latestBall.map(Ball::getCommentary)
                 .orElse("Match is warming up under the Neon Stadium lights.");
         int nextBaseOver = (match.getLegalBalls() / 6) + 1;
-        boolean currentOverHasAnyBall = ballRepository.existsByMatchIdAndInningsAndOver(
-                matchId, match.getCurrentInnings(), nextBaseOver
-        );
+        boolean currentOverHasAnyBall = latestBall
+                .map(b -> b.getInnings() == match.getCurrentInnings() && b.getOver() == nextBaseOver)
+                .orElse(false);
         return buildScoreboard(match, latestSeq, lastCommentary, currentOverHasAnyBall);
     }
 
@@ -74,6 +74,12 @@ public class ScoreboardServiceImpl implements ScoreboardService {
                 match.getMaxOvers(),
                 CricketMath.upcomingPredictableOver(match.getLegalBalls(), currentOverHasAnyBall),
                 latestSeq,
+                match.getCurrentStriker(),
+                match.getCurrentNonStriker(),
+                match.getCurrentBowler(),
+                match.getSeriesName(),
+                match.getVenue(),
+                match.getResultText(),
                 lastCommentary
         );
     }

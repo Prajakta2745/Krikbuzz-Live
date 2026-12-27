@@ -1,5 +1,5 @@
-const STATIC_CACHE = "krikbuzz-static-v1";
-const API_CACHE = "krikbuzz-api-v1";
+const STATIC_CACHE = "krikbuzz-static-v2";
+const API_CACHE = "krikbuzz-api-v2";
 
 const SHELL_ASSETS = [
   "/",
@@ -27,17 +27,50 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+self.addEventListener("push", (event) => {
+  let payload = { title: "Krikbuzz Live", body: "Match update!" };
+  try {
+    if (event.data) payload = event.data.json();
+  } catch {
+    if (event.data) payload.body = event.data.text();
+  }
+  event.waitUntil(
+    self.registration.showNotification(payload.title || "Krikbuzz Live", {
+      body: payload.body || "New live match alert",
+      icon: "/icons/icon-192.svg",
+      badge: "/icons/icon-192.svg",
+      tag: payload.tag || "krikbuzz-alert",
+      data: { url: payload.url || "/" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = event.notification?.data?.url || "/";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ("focus" in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+    })
+  );
+});
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
-
   const url = new URL(request.url);
-
-  // Skip WebSocket or non-http(s)
   if (!url.protocol.startsWith("http")) return;
 
-  // Network-first caching for scoreboard & matches API so offline displays last-known score
-  if (url.pathname.includes("/api/matches") && (url.pathname.endsWith("/scoreboard") || url.pathname.endsWith("/matches") || url.pathname.endsWith("/balls"))) {
+  if (
+    url.pathname.includes("/api/matches") &&
+    (url.pathname.endsWith("/scoreboard") ||
+      url.pathname.endsWith("/scorecard") ||
+      url.pathname.endsWith("/matches") ||
+      url.pathname.endsWith("/balls"))
+  ) {
     event.respondWith(
       fetch(request)
         .then((res) => {
@@ -52,7 +85,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Navigation requests: network-first, fallback to cached shell or offline.html
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
@@ -66,7 +98,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static assets: stale-while-revalidate
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)

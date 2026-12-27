@@ -1,122 +1,316 @@
-# Krikbuzz Live — Every Ball. Every Fan. Every Insight.
+# 🏏 Krikbuzz Live — Every Ball. Every Fan. Every Insight.
 
-A full-stack, production-quality AI-powered real-time cricket match centre redesigned with the **Midnight Stadium × Golden Scoreboard** theme (`#101D32`, `#172B45`, `#213D59`, `#F5B942`, `#63D7C0`). Powered by **Java 21 / Spring Boot 3.4**, **PostgreSQL + Flyway**, **Spring WebSocket** replay-safe streaming, multi-provider AI (**Gemini / Groq / OpenRouter** + grounded fallback), and a **Next.js 15** App Router frontend.
+A full-stack, AI-powered, real-time cricket match centre that brings live scores, ball-by-ball commentary, match analytics, AI insights, predictions, and fan engagement together in one platform.
+
+🌐 **Live Website:** [https://krikbuzz-live-virid-nu.vercel.app/](https://krikbuzz-live-virid-nu.vercel.app/)
+
+**Tech Stack:** Java 21 · Spring Boot 3.4 · PostgreSQL · Flyway · Spring WebSocket · Next.js 15 · TypeScript · AI Integration
 
 ---
 
-## Key Features
+## 🚀 Live Deployment
+
+| Component | Technology | Deployment |
+|---|---|---|
+| Frontend | Next.js 15 | Vercel |
+| Backend | Spring Boot 3.4 | Render |
+| Database | PostgreSQL | Render |
+| Real-time communication | Spring WebSocket | Render |
+| Database migrations | Flyway | Backend startup |
+
+- **Frontend:** [Krikbuzz Live](https://krikbuzz-live-virid-nu.vercel.app/)
+- **Backend:** [Render API](https://krikbuzz-live-q2sx.onrender.com)
+- **Health Check:** [Backend Health](https://krikbuzz-live-q2sx.onrender.com/actuator/health)
+
+> Note: The backend runs on Render's free instance, which may spin down after inactivity. The first request after inactivity can take longer.
+
+---
+
+## ✨ Key Features
 
 ### 1. Fan-Facing Live Match Centre (`/`)
-- **Three-column desktop layout**:
-  - **Left:** Live ball-by-ball commentary timeline with filters (`All`, `Wickets`, `Fours`, `Sixes`, `Overs`) and AI badge.
-  - **Center:** Full live scorecard (batting R/B/4s/6s/SR, bowling O/M/R/W/ECON, extras, partnership, Fall of Wickets, previous overs, innings switcher).
-  - **Right:** Win probability meter, next-over prediction engine + live fan vote distribution, leaderboard preview, AI match insights, AI innings summary/recap, and fan chat preview.
-- **Bottom responsive SVG analytics:** Run progression line chart, Over-by-over comparison bars, Run rate curve, Wicket timeline, **Pitch Map**, and **Wagon Wheel**.
-- **Full working navigation** (sidebar + top bar + mobile drawer/bottom nav): Home, Live Matches, Fixtures, Series, Scorecard, Predictions, Leaderboard, Fan Chat, Ask AI, Statistics, Profile, and Scorer Panel.
+
+- Three-column desktop layout:
+  - **Left:** Live ball-by-ball commentary timeline with filters (All, Wickets, Fours, Sixes, Overs).
+  - **Center:** Complete live scorecard with batting, bowling, extras, partnerships, Fall of Wickets, previous overs, and innings switcher.
+  - **Right:** Win probability, next-over predictions, fan voting, leaderboard preview, AI match insights, innings summaries, and fan chat.
+- Responsive SVG analytics:
+  - Run progression chart
+  - Over-by-over comparison
+  - Run rate curve
+  - Wicket timeline
+  - Pitch Map
+  - Wagon Wheel
+- Navigation includes Home, Live Matches, Fixtures, Series, Scorecard, Predictions, Leaderboard, Fan Chat, Ask AI, Statistics, Profile, and Scorer Panel.
 
 ### 2. Protected Scorer / Admin Panel (`/admin`)
-- Strictly guarded by server-side `ROLE_ADMIN` checks (`/api/matches/{id}/scorer/**` and `/api/matches/{id}/simulate`).
-- Orangefield-style scoring pad: `Wicket` (with dismissal selector), `0`, `1`, `2`, `3`, `4`, `6`, `Wide`, `No Ball`, `Bye`, `Leg Bye`.
-- Active striker / non-striker / bowler selectors + one-click **Swap Strike**.
-- Innings controls (`Start 2nd Inn`, `End Match`, `Reset`).
-- **Undo last delivery** with automatic innings score recalculation and persistent `scoring_audit_logs` trail.
-- Interactive **click-to-mark Pitch Map & Wagon Wheel** saved with each delivery.
 
-### 3. Real-Time Engine & AI Suite
-- Always-live `demo` match scheduler (`@Scheduled`, every 3s, DB-backed lease in `simulator_locks`).
-- Race-free WebSocket `/ws?matchId=demo&since=<seq>` replay/live transition + `afterCommit` broadcast + `ball_undone`, `scoreboard_update`, `commentary_update`, `chat`, `leaderboard_updated`, `notification`, and `summary_ready` events.
-- **Multi-provider AI abstraction:** Gemini (`v1beta/interactions`), Groq, OpenRouter, and strictly grounded fallback.
-  1. Async **AI ball-by-ball commentary** (never blocks live score updates).
-  2. Grounded **Ask the Match** chatbot with prompt-injection guard, player lookup, last-5-overs summary, and **Bonus Voice input / TTS read-aloud**.
-  3. **AI Fan Chat Moderation** (HTTP 422 on abuse/spam + `5 msgs / 10s` HTTP 429 rate limit).
-  4. **AI Innings Summary & Match Recap** generated asynchronously on innings/match completion.
-  5. **AI Match Insights** separating calculated stats from interpretations.
+- Role-based access with `ROLE_ADMIN` authorization.
+- Interactive scoring pad:
+  - Wicket with dismissal selection
+  - 0, 1, 2, 3, 4, 6
+  - Wide, No Ball, Bye, Leg Bye
+- Striker, non-striker, and bowler selection.
+- One-click Swap Strike.
+- Innings controls: Start 2nd Innings, End Match, Reset.
+- Undo last delivery with automatic score recalculation.
+- Persistent scoring audit logs.
+- Interactive Pitch Map and Wagon Wheel saved with deliveries.
 
-### 4. Bonus Features
-- **PWA & Offline Scorecard:** `manifest.json`, `sw.js` (caches shell + scoreboard/scorecard/balls + handles push events), `offline.html`, stale/offline indicator, catch-up banner.
-- **Wicket Push Notifications:** `NotificationBell` permission/subscription flow persisted in `push_subscriptions`, deduplicated `notification_events` table.
-- **Voice Ask the Match:** Web Speech API microphone capture + optional `speechSynthesis` voice reply.
-- **AI Match Recap:** Generated automatically when an innings or match completes.
+### 3. Real-Time Cricket Engine
+
+- Automated `demo` match simulation.
+- Scheduled ball generation every 3 seconds.
+- Database-backed simulator lease to prevent duplicate simulation.
+- Spring WebSocket live score streaming.
+- Replay-safe connection and delivery synchronization.
+- Supports events including:
+  - `scoreboard_update`
+  - `commentary_update`
+  - `ball_undone`
+  - `chat`
+  - `leaderboard_updated`
+  - `notification`
+  - `summary_ready`
+
+### 4. AI-Powered Features
+
+Multi-provider AI integration:
+
+- Google Gemini
+- Groq
+- OpenRouter
+- Grounded fallback responses
+
+Features include:
+
+1. **AI Ball-by-Ball Commentary:** Asynchronous AI-generated match commentary.
+2. **Ask the Match:** Cricket-focused chatbot with player lookup and last-five-overs summaries.
+3. **Voice Interaction:** Voice input and text-to-speech responses.
+4. **AI Chat Moderation:** Spam and abusive-message detection with rate limiting.
+5. **AI Innings Summary:** Automatically generated innings summaries and match recaps.
+6. **AI Match Insights:** Separates calculated statistics from AI interpretations.
+
+### 5. Bonus Features
+
+- **PWA & Offline Scorecard:** Service worker, manifest, offline page, cached scoreboard, and offline indicators.
+- **Push Notifications:** Wicket alerts and notification subscriptions.
+- **Voice Ask the Match:** Web Speech API and speech synthesis.
+- **Fan Chat:** Real-time match discussion.
+- **Predictions & Leaderboard:** Fan predictions, scoring, rankings, and accuracy tracking.
 
 ---
 
-## Database Migrations (Flyway)
-- `V1__init_schema.sql` — Core tables (`users`, `matches`, `balls`, `predictions`, `chat_messages`, `simulator_locks`).
-- `V2__seed_demo_match.sql` — Seeds `demo` match and simulator lease.
-- `V3__upgrade_scorecard_admin_push_ai.sql` — Adds series/venue/player tracking on `matches`, pitch/wagon/undo/commentarySource columns on `balls`, new tables (`scoring_audit_logs`, `ai_summaries`, `push_subscriptions`, `notification_events`), and seeds fixtures/series/completed match.
+## 🛠️ Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | Next.js 15, React, TypeScript |
+| Backend | Java 21, Spring Boot 3.4 |
+| Security | Spring Security, JWT, Role-Based Access |
+| Database | PostgreSQL |
+| ORM | Spring Data JPA, Hibernate |
+| Migrations | Flyway |
+| Real-time | Spring WebSocket |
+| AI | Gemini, Groq, OpenRouter |
+| Charts | Responsive SVG Analytics |
+| PWA | Service Worker, Web App Manifest |
+| Build Tools | Maven, npm |
+| Deployment | Vercel, Render |
+| Version Control | Git, GitHub |
 
 ---
 
-## Pre-Seeded Demo Accounts
+## 🗄️ Database Migrations (Flyway)
+
+| Migration | Description |
+|---|---|
+| `V1__init_schema.sql` | Core tables: users, matches, balls, predictions, chat messages, simulator locks. |
+| `V2__seed_demo_match.sql` | Seeds the demo match and simulator lease. |
+| `V3__upgrade_scorecard_admin_push_ai.sql` | Adds series, venue, player tracking, scoring audit logs, AI summaries, push subscriptions, and notification events. |
+
+---
+
+## 👤 Pre-Seeded Demo Accounts
+
 | Role | Email | Password |
 |---|---|---|
-| **ADMIN** (Scorer) | `admin@krikbuzz.live` | `Admin@123` |
-| **FAN** | `fan@krikbuzz.live` | `Fan@123` |
+| ADMIN (Scorer) | `admin@krikbuzz.live` | `Admin@123` |
+| FAN | `fan@krikbuzz.live` | `Fan@123` |
+
+> These are development/demo credentials. Do not use default credentials in production. Change or disable them before exposing an administrator account publicly.
 
 ---
 
-## Environment Variables (`backend/.env.example`)
-- `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`
-- `JWT_SECRET`, `JWT_EXPIRATION_MS`, `CORS_ALLOWED_ORIGINS`
-- `SIMULATOR_ENABLED`, `SIMULATOR_INTERVAL_MS`, `SIMULATOR_MATCH_ID`, `SIMULATOR_LEASE_SECONDS`
-- `AI_PROVIDER` (`gemini` | `groq` | `openrouter` | `fallback`)
-- `GEMINI_API_KEY`, `GEMINI_MODEL` (`gemini-3.8-flash`)
-- `GROQ_API_KEY`, `GROQ_MODEL` (`llama-3.3-70b-versatile`)
-- `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` (`meta-llama/llama-3.3-70b-instruct`)
-- `REDIS_ENABLED` (`false` by default; `true` enables Redis Pub/Sub fan-out)
+## ⚙️ Environment Variables
+
+Configure environment variables locally using `.env` files and configure production variables through your hosting providers.
+
+### Backend
+
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | PostgreSQL JDBC connection URL |
+| `DATABASE_USERNAME` | Database username |
+| `DATABASE_PASSWORD` | Database password |
+| `SPRING_PROFILES_ACTIVE` | Spring profile (`prod` for production) |
+| `JWT_SECRET` | Secure JWT signing secret |
+| `JWT_EXPIRATION_MS` | JWT expiration duration |
+| `CORS_ALLOWED_ORIGINS` | Allowed frontend origin |
+| `SIMULATOR_ENABLED` | Enable or disable match simulation |
+| `SIMULATOR_INTERVAL_MS` | Simulator interval |
+| `SIMULATOR_MATCH_ID` | Match ID for simulation |
+| `SIMULATOR_LEASE_SECONDS` | Simulator lease duration |
+| `AI_PROVIDER` | `gemini`, `groq`, `openrouter`, or `fallback` |
+| `GEMINI_API_KEY` | Gemini API key |
+| `GEMINI_MODEL` | Gemini model |
+| `GROQ_API_KEY` | Groq API key |
+| `GROQ_MODEL` | Groq model |
+| `OPENROUTER_API_KEY` | OpenRouter API key |
+| `OPENROUTER_MODEL` | OpenRouter model |
+| `REDIS_ENABLED` | Enable Redis Pub/Sub (default: false) |
+
+### Frontend
+
+| Variable | Description |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | Backend API base URL |
+| `NEXT_PUBLIC_WS_URL` | WebSocket connection URL |
+| `NEXT_PUBLIC_DEFAULT_MATCH_ID` | Default match ID (`demo`) |
+
+> Never commit real API keys, database passwords, or JWT secrets to GitHub.
 
 ---
 
-## API Endpoints
-| Method | Endpoint | Auth | Purpose |
+## 🔌 API Endpoints
+
+| Method | Endpoint | Access | Purpose |
 |---|---|---|---|
-| `GET` | `/api/health` | Public | Health check |
-| `POST` | `/api/auth/signup` / `/login` | Public | JWT auth (signup always assigns `FAN`) |
-| `GET` | `/api/matches` / `/api/series` | Public | Matches & grouped series |
-| `GET` | `/api/matches/{id}/scoreboard` | Public | Compact live header snapshot |
-| `GET` | `/api/matches/{id}/scorecard` | Public | Full batting/bowling scorecard, partnership, FoW |
-| `GET` | `/api/matches/{id}/analytics` | Public | Win probability, graphs, wicket timeline, shot points, fan vote split |
-| `GET` | `/api/matches/{id}/insights` | Public | Calculated stats + AI interpretations |
-| `GET` | `/api/matches/{id}/summaries` | Public | Stored AI innings summaries & match recaps |
-| `GET` | `/api/matches/{id}/balls?since=<seq>` | Public | Active deliveries with `seq > since` |
-| `POST` | `/api/matches/{id}/predictions` | JWT | Submit over prediction (`0-5`, `6-10`, `11+`) |
-| `GET` | `/api/matches/{id}/leaderboard` | Public | Ranked points & accuracy table |
-| `GET` / `POST` | `/api/matches/{id}/chat` | Public / JWT | Match chat with AI moderation (422) & rate limit (429) |
-| `POST` | `/api/matches/{id}/ask` | Public | Grounded Ask the Match AI |
-| `POST` | `/api/matches/{id}/simulate` | `ADMIN` | Manual simulation trigger |
-| `POST` | `/api/matches/{id}/scorer/ball` | `ADMIN` | Record manual delivery with pitch/wagon coords |
-| `POST` | `/api/matches/{id}/scorer/undo` | `ADMIN` | Undo last delivery + audit log |
-| `POST` | `/api/matches/{id}/scorer/swap-strike` | `ADMIN` | Swap striker / non-striker |
-| `POST` | `/api/matches/{id}/scorer/players` | `ADMIN` | Select striker, non-striker, bowler |
-| `POST` | `/api/matches/{id}/scorer/innings` | `ADMIN` | Start 2nd innings / Complete / Reset |
-| `GET` | `/api/matches/{id}/scorer/roster` & `/audit` | `ADMIN` | Team rosters & scoring audit trail |
-| `POST` | `/api/notifications/subscribe` / `/unsubscribe` | Public/JWT | Push alert subscription |
-| `GET` | `/api/matches/{id}/notifications` | Public | Recent match alert events |
-| `GET` | `/api/admin/overview` | `ADMIN` | Users, matches, WS clients, deliveries, chat, moderation, AI & DB health |
-| `GET` | `/api/admin/users` | `ADMIN` | List registered users & roles |
-| `PATCH` | `/api/admin/users/{userId}/role` | `ADMIN` | Promote/demote `FAN` ↔ `ADMIN` |
-| `GET` | `/api/admin/moderation` | `ADMIN` | Blocked chat & rate-limit telemetry events |
+| GET | `/api/health` | Public | Health check |
+| POST | `/api/auth/signup` | Public | Register fan account |
+| POST | `/api/auth/login` | Public | JWT authentication |
+| GET | `/api/matches` | Public | List matches |
+| GET | `/api/series` | Public | List series |
+| GET | `/api/matches/{id}/scoreboard` | Public | Live scoreboard |
+| GET | `/api/matches/{id}/scorecard` | Public | Full scorecard |
+| GET | `/api/matches/{id}/analytics` | Public | Match analytics |
+| GET | `/api/matches/{id}/insights` | Public | AI insights |
+| GET | `/api/matches/{id}/summaries` | Public | AI summaries and recaps |
+| GET | `/api/matches/{id}/balls` | Public | Ball-by-ball deliveries |
+| POST | `/api/matches/{id}/predictions` | JWT | Submit prediction |
+| GET | `/api/matches/{id}/leaderboard` | Public | Leaderboard |
+| GET / POST | `/api/matches/{id}/chat` | Public / JWT | Match chat |
+| POST | `/api/matches/{id}/ask` | Public | Ask the Match AI |
+| POST | `/api/matches/{id}/simulate` | ADMIN | Trigger simulation |
+| POST | `/api/matches/{id}/scorer/ball` | ADMIN | Record delivery |
+| POST | `/api/matches/{id}/scorer/undo` | ADMIN | Undo delivery |
+| POST | `/api/matches/{id}/scorer/swap-strike` | ADMIN | Swap strike |
+| POST | `/api/matches/{id}/scorer/players` | ADMIN | Select players |
+| POST | `/api/matches/{id}/scorer/innings` | ADMIN | Manage innings |
+| GET | `/api/matches/{id}/scorer/roster` | ADMIN | Team rosters |
+| GET | `/api/matches/{id}/scorer/audit` | ADMIN | Scoring audit trail |
+| POST | `/api/notifications/subscribe` | Public / JWT | Subscribe to notifications |
+| POST | `/api/notifications/unsubscribe` | Public / JWT | Unsubscribe |
+| GET | `/api/matches/{id}/notifications` | Public | Match notifications |
+| GET | `/api/admin/overview` | ADMIN | Admin dashboard overview |
+| GET | `/api/admin/users` | ADMIN | Manage users |
+| PATCH | `/api/admin/users/{userId}/role` | ADMIN | Update user role |
+| GET | `/api/admin/moderation` | ADMIN | Moderation events |
 
 ---
 
-## How to Run & Test
+## 💻 How to Run Locally
 
-```powershell
-# 1. Start PostgreSQL + Spring Boot backend (Docker Compose)
-cd C:\Users\Dell\.gemini\antigravity\scratch\krikbuzz-live
-docker compose up --build
+### Prerequisites
 
-# 2. Run backend tests (using Docker Maven if mvn isn't installed locally)
-cd C:\Users\Dell\.gemini\antigravity\scratch\krikbuzz-live\backend
-docker run --rm -v "${PWD}:/app" -w /app maven:3.9.9-eclipse-temurin-21-alpine mvn test
+- Java 21
+- Node.js and npm
+- PostgreSQL
+- Maven
+- Git
 
-# 3. Start Next.js frontend
-cd C:\Users\Dell\.gemini\antigravity\scratch\krikbuzz-live\frontend
-Copy-Item .env.example .env.local
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Prajakta2745/Krikbuzz-Live.git
+cd Krikbuzz-Live
+```
+
+### 2. Start the backend
+
+Configure your PostgreSQL database and backend environment variables, then run:
+
+```bash
+cd backend
+mvn clean install
+mvn spring-boot:run
+```
+
+Backend runs at:
+
+`http://localhost:8080`
+
+### 3. Start the frontend
+
+Open another terminal:
+
+```bash
+cd frontend
 npm install
+```
+
+Create `.env.local` and configure:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8080
+NEXT_PUBLIC_WS_URL=ws://localhost:8080/ws
+NEXT_PUBLIC_DEFAULT_MATCH_ID=demo
+```
+
+Run the frontend:
+
+```bash
 npm run type-check
 npm run build
 npm run dev
 ```
 
-See [SCALING.md](SCALING.md) for the 100,000-concurrent-fan architecture plan.
+Frontend runs at:
+
+`http://localhost:3000`
+
+### 4. Run backend tests
+
+```bash
+cd backend
+mvn clean test
+```
+
+---
+
+## 📈 Future Improvements
+
+- Support for multiple concurrent live matches.
+- Enhanced real-world cricket data integrations.
+- Advanced player performance analytics.
+- Improved scalability for large fan audiences.
+- Expanded AI-powered match predictions.
+- Additional notification and fan engagement features.
+
+---
+
+## 👩‍💻 Author
+
+**Prajakta Patil**
+
+- GitHub: [Prajakta2745](https://github.com/Prajakta2745)
+- Project: [Krikbuzz Live](https://github.com/Prajakta2745/Krikbuzz-Live)
+- Live Demo: [Krikbuzz Live Website](https://krikbuzz-live-virid-nu.vercel.app/)
+
+---
+
+## ⭐ Support
+
+If you like this project, consider giving it a ⭐ on GitHub!
+
+**Krikbuzz Live — Every Ball. Every Fan. Every Insight.**

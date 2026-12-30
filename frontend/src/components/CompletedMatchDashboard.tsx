@@ -43,7 +43,7 @@ export function CompletedMatchDashboard({
   const [tab, setTab] = useState<PostMatchTab>("overview");
   const [hoveredOver, setHoveredOver] = useState<{ inn: number; pt: OverPointDto } | null>(null);
 
-  const { data: analytics, isLoading, isError, refetch } = useQuery({
+  const { data: analytics, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["analytics", matchId],
     queryFn: () => apiFetch<MatchAnalyticsDto>(`/api/matches/${encodeURIComponent(matchId)}/analytics`),
   });
@@ -82,25 +82,29 @@ export function CompletedMatchDashboard({
     { id: "leaderboard", label: "Leaderboard", icon: Award },
   ];
 
-  const allOversCount = Math.max(
-    6,
-    analytics?.inningsOneOvers.length ?? 0,
-    analytics?.inningsTwoOvers.length ?? 0
-  );
+  const inn1Overs = analytics?.inningsOneOvers ?? [];
+  const inn2Overs = analytics?.inningsTwoOvers ?? [];
+  const phaseStats = analytics?.phaseStats ?? [];
+  const wicketTimeline = analytics?.wicketTimeline ?? [];
+  const shotPoints = analytics?.shotPoints ?? [];
+  const pitchAnalysis = analytics?.pitchAnalysis ?? [];
+  const fieldZones = analytics?.fieldZones ?? [];
+
+  const allOversCount = Math.max(6, inn1Overs.length, inn2Overs.length);
   const maxCum = Math.max(
     40,
-    ...(analytics?.inningsOneOvers.map((o) => o.cumulativeRuns) ?? [0]),
-    ...(analytics?.inningsTwoOvers.map((o) => o.cumulativeRuns) ?? [0])
+    ...inn1Overs.map((o) => o.cumulativeRuns),
+    ...inn2Overs.map((o) => o.cumulativeRuns)
   );
   const maxOverRuns = Math.max(
     12,
-    ...(analytics?.inningsOneOvers.map((o) => o.runs) ?? [0]),
-    ...(analytics?.inningsTwoOvers.map((o) => o.runs) ?? [0])
+    ...inn1Overs.map((o) => o.runs),
+    ...inn2Overs.map((o) => o.runs)
   );
   const maxRR = Math.max(
     10,
-    ...(analytics?.inningsOneOvers.map((o) => o.runRate) ?? [0]),
-    ...(analytics?.inningsTwoOvers.map((o) => o.runRate) ?? [0])
+    ...inn1Overs.map((o) => o.runRate),
+    ...inn2Overs.map((o) => o.runRate)
   );
 
   return (
@@ -206,6 +210,9 @@ export function CompletedMatchDashboard({
       {isError && !analytics && (
         <div className="rounded-2xl border border-[#EF4444]/45 bg-[#EF4444]/15 p-6 text-center space-y-2">
           <p className="text-xs font-semibold text-[#EF4444]">Could not load completed match analytics</p>
+          <p className="text-[11px] text-cricket-muted">
+            {error instanceof Error ? error.message : "Backend may be waking up or unreachable."}
+          </p>
           <button onClick={() => refetch()} className="rounded-lg bg-gold px-4 py-1.5 text-xs font-bold text-stadium-bg">
             Retry
           </button>
@@ -252,16 +259,20 @@ export function CompletedMatchDashboard({
             <div className="rounded-2xl border border-[#8B5CF6]/35 bg-[#0F172A] p-4">
               <div className="text-[10px] font-bold uppercase tracking-wider text-[#8B5CF6]">Phase Breakdown (RR)</div>
               <div className="mt-1.5 flex justify-between text-xs">
-                {analytics.phaseStats.map((ph) => (
-                  <div key={ph.phase} className="text-center">
-                    <div className="font-display text-base font-bold text-cricket-text tabular-score">
-                      {ph.runRate.toFixed(1)}
+                {phaseStats.length === 0 ? (
+                  <span className="text-[11px] text-cricket-muted">No phase stats available yet</span>
+                ) : (
+                  phaseStats.map((ph) => (
+                    <div key={ph.phase} className="text-center">
+                      <div className="font-display text-base font-bold text-cricket-text tabular-score">
+                        {ph.runRate.toFixed(1)}
+                      </div>
+                      <div className="text-[9px] text-cricket-muted">
+                        {ph.phase} ({ph.oversRange})
+                      </div>
                     </div>
-                    <div className="text-[9px] text-cricket-muted">
-                      {ph.phase} ({ph.oversRange})
-                    </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
           </div>
@@ -299,14 +310,14 @@ export function CompletedMatchDashboard({
                     </g>
                   );
                 })}
-                <path d={buildPath(analytics.inningsOneOvers, allOversCount, maxCum, "cumulativeRuns")} fill="none" stroke="#22C55E" strokeWidth="2.5" />
-                <path d={buildPath(analytics.inningsTwoOvers, allOversCount, maxCum, "cumulativeRuns")} fill="none" stroke="#8B5CF6" strokeWidth="2.5" />
-                {analytics.inningsOneOvers.map((pt) => {
+                <path d={buildPath(inn1Overs, allOversCount, maxCum, "cumulativeRuns")} fill="none" stroke="#22C55E" strokeWidth="2.5" />
+                <path d={buildPath(inn2Overs, allOversCount, maxCum, "cumulativeRuns")} fill="none" stroke="#8B5CF6" strokeWidth="2.5" />
+                {inn1Overs.map((pt) => {
                   const cx = 36 + ((pt.overNumber - 0.5) / Math.max(1, allOversCount)) * 312;
                   const cy = 152 - (pt.cumulativeRuns / Math.max(1, maxCum)) * 134;
                   return <circle key={`i1-${pt.overNumber}`} cx={cx} cy={cy} r={pt.wickets > 0 ? 4.5 : 3} fill={pt.wickets > 0 ? "#EF4444" : "#22C55E"} className="cursor-pointer" onMouseEnter={() => setHoveredOver({ inn: 1, pt })} />;
                 })}
-                {analytics.inningsTwoOvers.map((pt) => {
+                {inn2Overs.map((pt) => {
                   const cx = 36 + ((pt.overNumber - 0.5) / Math.max(1, allOversCount)) * 312;
                   const cy = 152 - (pt.cumulativeRuns / Math.max(1, maxCum)) * 134;
                   return <circle key={`i2-${pt.overNumber}`} cx={cx} cy={cy} r={pt.wickets > 0 ? 4.5 : 3} fill={pt.wickets > 0 ? "#EF4444" : "#8B5CF6"} className="cursor-pointer" onMouseEnter={() => setHoveredOver({ inn: 2, pt })} />;
@@ -326,8 +337,8 @@ export function CompletedMatchDashboard({
                 <line x1="32" y1="152" x2="348" y2="152" stroke="#334155" />
                 {Array.from({ length: allOversCount }).map((_, idx) => {
                   const ov = idx + 1;
-                  const o1 = analytics.inningsOneOvers.find((x) => x.overNumber === ov);
-                  const o2 = analytics.inningsTwoOvers.find((x) => x.overNumber === ov);
+                  const o1 = inn1Overs.find((x) => x.overNumber === ov);
+                  const o2 = inn2Overs.find((x) => x.overNumber === ov);
                   const slotW = 310 / allOversCount;
                   const barW = Math.max(4, Math.min(12, slotW * 0.36));
                   const xBase = 36 + idx * slotW;
@@ -361,18 +372,18 @@ export function CompletedMatchDashboard({
                     </g>
                   );
                 })}
-                <path d={buildPath(analytics.inningsOneOvers, allOversCount, maxRR, "runRate")} fill="none" stroke="#22C55E" strokeWidth="2.5" />
-                <path d={buildPath(analytics.inningsTwoOvers, allOversCount, maxRR, "runRate")} fill="none" stroke="#F5B942" strokeWidth="2.5" strokeDasharray="4 2" />
+                <path d={buildPath(inn1Overs, allOversCount, maxRR, "runRate")} fill="none" stroke="#22C55E" strokeWidth="2.5" />
+                <path d={buildPath(inn2Overs, allOversCount, maxRR, "runRate")} fill="none" stroke="#F5B942" strokeWidth="2.5" strokeDasharray="4 2" />
               </svg>
             </div>
 
             <div className="rounded-2xl border border-stadium-border bg-[#0F172A] p-4 lg:col-span-6">
               <h3 className="mb-3 font-display text-base font-bold text-cricket-text">Wicket Timeline</h3>
-              {analytics.wicketTimeline.length === 0 ? (
+              {wicketTimeline.length === 0 ? (
                 <p className="py-10 text-center text-xs text-cricket-muted">No wickets archived for this match.</p>
               ) : (
                 <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
-                  {analytics.wicketTimeline.map((w, idx) => (
+                  {wicketTimeline.map((w, idx) => (
                     <div key={w.seq} className="flex items-center justify-between rounded-xl border border-[#EF4444]/35 bg-[#EF4444]/10 px-3 py-2 text-xs">
                       <div className="flex items-center gap-2.5">
                         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EF4444] font-display text-xs font-bold text-white">
@@ -409,7 +420,7 @@ export function CompletedMatchDashboard({
             </h3>
           </div>
 
-          <PitchAndWagon shots={analytics.shotPoints} trackingSource={analytics.trackingSource} />
+          <PitchAndWagon shots={shotPoints} trackingSource={analytics.trackingSource} />
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {/* Length Analysis */}
@@ -426,7 +437,7 @@ export function CompletedMatchDashboard({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stadium-border/50">
-                  {analytics.pitchAnalysis.map((row) => (
+                  {pitchAnalysis.map((row) => (
                     <tr key={row.length}>
                       <td className="py-1.5 font-semibold text-cricket-text">{row.length}</td>
                       <td className="py-1.5 text-right text-cricket-muted tabular-score">{row.balls}</td>
@@ -443,7 +454,7 @@ export function CompletedMatchDashboard({
             <div className="rounded-xl border border-stadium-border bg-stadium-secondary/70 p-4">
               <h4 className="mb-2 font-display text-sm font-bold text-cricket-text">Field Zone Shot Distribution</h4>
               <div className="grid grid-cols-2 gap-2 text-xs">
-                {analytics.fieldZones.map((fz) => (
+                {fieldZones.map((fz) => (
                   <div key={fz.zone} className="flex items-center justify-between rounded-lg bg-[#0F172A] px-2.5 py-2">
                     <div>
                       <div className="font-semibold text-cricket-text">{fz.zone}</div>

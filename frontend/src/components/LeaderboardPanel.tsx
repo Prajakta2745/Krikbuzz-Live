@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Award, Crown, Target, Trophy } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, ApiError } from "@/lib/api";
 import { useMatchStore } from "@/store/useMatchStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { initials } from "@/lib/utils";
@@ -32,8 +32,23 @@ export function LeaderboardPanel({
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["leaderboard", scope === "overall" ? "overall" : matchId, leaderboardVersion],
-    queryFn: () =>
-      apiFetch<{ matchId: string; leaderboard: LeaderboardEntryDto[] }>(endpoint),
+    queryFn: async () => {
+      try {
+        return await apiFetch<{ matchId: string; leaderboard: LeaderboardEntryDto[] }>(endpoint);
+      } catch (err) {
+        // Fallback cleanly if an older deployed backend does not yet expose GET /api/leaderboard
+        if (
+          scope === "overall" &&
+          err instanceof ApiError &&
+          (err.status === 404 || err.status === 401 || err.status === 403)
+        ) {
+          return apiFetch<{ matchId: string; leaderboard: LeaderboardEntryDto[] }>(
+            `/api/matches/${encodeURIComponent(matchId)}/leaderboard`
+          );
+        }
+        throw err;
+      }
+    },
     refetchInterval: 15_000,
   });
 

@@ -67,7 +67,7 @@ public class LeaderboardServiceImpl implements LeaderboardService {
                         .comparingInt((MutableStats s) -> s.totalPoints).reversed()
                         .thenComparing(Comparator.comparingInt((MutableStats s) -> s.exactHits).reversed())
                         .thenComparing(Comparator.comparingDouble((MutableStats s) -> s.accuracy).reversed())
-                        .thenComparing(s -> s.userName, String.CASE_INSENSITIVE_ORDER))
+                        .thenComparing(s -> s.userName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
                 .toList();
 
         List<LeaderboardEntryDto> entries = new ArrayList<>();

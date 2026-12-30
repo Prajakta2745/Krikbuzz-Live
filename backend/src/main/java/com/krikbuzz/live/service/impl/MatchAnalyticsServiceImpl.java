@@ -43,8 +43,7 @@ public class MatchAnalyticsServiceImpl implements MatchAnalyticsService {
             activeBalls = ballRepository.findByMatchIdAndUndoneFalseOrderBySeqAsc(matchId);
         } else {
             List<Ball> recentDesc = ballRepository.findTop180ByMatchIdAndUndoneFalseOrderBySeqDesc(matchId);
-            activeBalls = new ArrayList<>(recentDesc);
-            Collections.reverse(activeBalls);
+            activeBalls = extractCurrentCycleBalls(recentDesc);
         }
 
         Map<Integer, List<Ball>> byInnings = new TreeMap<>();
@@ -73,8 +72,7 @@ public class MatchAnalyticsServiceImpl implements MatchAnalyticsService {
             activeBalls = ballRepository.findByMatchIdAndUndoneFalseOrderBySeqAsc(matchId);
         } else {
             List<Ball> recentDesc = ballRepository.findTop180ByMatchIdAndUndoneFalseOrderBySeqDesc(matchId);
-            activeBalls = new ArrayList<>(recentDesc);
-            Collections.reverse(activeBalls);
+            activeBalls = extractCurrentCycleBalls(recentDesc);
         }
 
         List<Ball> inn1 = activeBalls.stream().filter(b -> b.getInnings() == 1).toList();
@@ -141,6 +139,7 @@ public class MatchAnalyticsServiceImpl implements MatchAnalyticsService {
         );
         int low = 0, med = 0, high = 0;
         for (Prediction p : upcomingPreds) {
+            if (p.getBucket() == null) continue;
             switch (p.getBucket()) {
                 case "0-5" -> low++;
                 case "6-10" -> med++;
@@ -473,6 +472,28 @@ public class MatchAnalyticsServiceImpl implements MatchAnalyticsService {
                 new PartnershipDto(lastStriker, lastNonStriker, partnershipRuns, partnershipBalls),
                 fow, prevOvers
         );
+    }
+
+    /**
+     * Isolate deliveries belonging to the current match cycle when a live demo match rolls over.
+     * Input must be ordered newest-first (seq DESC); output is returned oldest-first (seq ASC).
+     */
+    private List<Ball> extractCurrentCycleBalls(List<Ball> recentDesc) {
+        if (recentDesc.isEmpty()) {
+            return List.of();
+        }
+        List<Ball> currentCycle = new ArrayList<>();
+        Ball prev = null;
+        for (Ball b : recentDesc) {
+            if (prev != null && (b.getInnings() > prev.getInnings()
+                    || (b.getInnings() == prev.getInnings() && b.getOver() > prev.getOver()))) {
+                break;
+            }
+            currentCycle.add(b);
+            prev = b;
+        }
+        Collections.reverse(currentCycle);
+        return currentCycle;
     }
 
     private List<OverPointDto> buildOverSeries(List<Ball> balls) {

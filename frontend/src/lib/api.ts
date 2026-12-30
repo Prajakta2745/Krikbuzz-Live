@@ -78,9 +78,17 @@ export async function apiFetch<T>(
   } catch (err) {
     if (err instanceof ApiError) throw err;
     if ((err as { name?: string })?.name === "AbortError") {
-      throw new ApiError("Request timed out — please check if the backend is running.", 408, "TIMEOUT");
+      throw new ApiError(
+        `Request timed out calling ${API_BASE_URL}${path} — backend may be waking up or offline.`,
+        408,
+        "TIMEOUT"
+      );
     }
-    throw new ApiError("Network error — unable to reach Krikbuzz Live backend.", 0, "NETWORK_ERROR");
+    throw new ApiError(
+      `Network error calling ${API_BASE_URL}${path} — check that the backend is running and CORS allows this site.`,
+      0,
+      "NETWORK_ERROR"
+    );
   } finally {
     clearTimeout(timer);
   }

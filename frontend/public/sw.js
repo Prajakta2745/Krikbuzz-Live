@@ -1,5 +1,5 @@
-const STATIC_CACHE = "krikbuzz-static-v2";
-const API_CACHE = "krikbuzz-api-v2";
+const STATIC_CACHE = "krikbuzz-static-v3";
+const API_CACHE = "krikbuzz-api-v3";
 
 const SHELL_ASSETS = [
   "/",
@@ -61,16 +61,24 @@ self.addEventListener("notificationclick", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
-  const url = new URL(request.url);
+
+  let url;
+  try {
+    url = new URL(request.url);
+  } catch {
+    return;
+  }
   if (!url.protocol.startsWith("http")) return;
 
-  if (
+  // Never intercept cross-origin or API requests like /analytics, /leaderboard,
+  // /predictions, /auth, /chat, /ask, /admin, /series — let the browser handle CORS & errors natively.
+  const isOfflineScoreCacheable =
     url.pathname.includes("/api/matches") &&
     (url.pathname.endsWith("/scoreboard") ||
       url.pathname.endsWith("/scorecard") ||
-      url.pathname.endsWith("/matches") ||
-      url.pathname.endsWith("/balls"))
-  ) {
+      url.pathname.endsWith("/balls"));
+
+  if (isOfflineScoreCacheable) {
     event.respondWith(
       fetch(request)
         .then((res) => {
@@ -80,36 +88,65 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(request))
+        .catch(async () => {
+          const cached = await caches.match(request);
+          if (cached) return cached;
+          return new Response(
+            JSON.stringify({ error: "OFFLINE", message: "Backend unreachable and no cached score available." }),
+            { status: 503, headers: { "Content-Type": "application/json" } }
+          );
+        })
     );
     return;
   }
+
+  // Let every other cross-origin request (Render backend APIs, fonts, etc.) bypass the Service Worker completely
+  if (url.origin !== self.location.origin) return;
+
+  // Bypass any same-origin /api/ routes
+  if (url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          const clone = res.clone();
-          caches.open(STATIC_CACHE).then((cache) => cache.put(request, clone));
-          return res;
-        })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match("/offline.html")))
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      const networkFetch = fetch(request)
-        .then((res) => {
-          if (res && res.ok && url.origin === self.location.origin) {
+          if (res.ok) {
             const clone = res.clone();
             caches.open(STATIC_CACHE).then((cache) => cache.put(request, clone));
           }
           return res;
         })
-        .catch(() => cached);
-      return cached || networkFetch;
+        .catch(async () => {
+          const cached = await caches.match(request);
+          return cached || (await caches.match("/offline.html")) || Response.error();
+        })
+    );
+    return;
+  }
+
+  // Same-origin static assets only: always return a valid Response
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      if (cached) {
+        fetch(request)
+          .then((res) => {
+            if (res && res.ok) {
+              const clone = res.clone();
+              caches.open(STATIC_CACHE).then((cache) => cache.put(request, clone));
+            }
+          })
+          .catch(() => {});
+        return cached;
+      }
+      return fetch(request)
+        .then((res) => {
+          if (res && res.ok) {
+            const clone = res.clone();
+            caches.open(STATIC_CACHE).then((cache) => cache.put(request, clone));
+          }
+          return res;
+        })
+        .catch(() => Response.error());
     })
   );
 });

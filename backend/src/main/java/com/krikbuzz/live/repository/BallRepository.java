@@ -24,6 +24,8 @@ public interface BallRepository extends JpaRepository<Ball, String> {
 
     List<Ball> findTop180ByMatchIdAndUndoneFalseOrderBySeqDesc(String matchId);
 
+    List<Ball> findTop120ByMatchIdAndUndoneFalseAndSeqGreaterThanOrderBySeqDesc(String matchId, long seq);
+
     Optional<Ball> findTopByMatchIdOrderBySeqDesc(String matchId);
 
     Optional<Ball> findTopByMatchIdAndUndoneFalseOrderBySeqDesc(String matchId);

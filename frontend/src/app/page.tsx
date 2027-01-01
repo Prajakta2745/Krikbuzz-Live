@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -20,7 +20,7 @@ import {
   User,
   X,
 } from "lucide-react";
-import { DEFAULT_MATCH_ID } from "@/lib/config";
+import { API_BASE_URL, DEFAULT_MATCH_ID } from "@/lib/config";
 import { useMatchWebSocket } from "@/hooks/useMatchWebSocket";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useMatchStore } from "@/store/useMatchStore";
@@ -67,6 +67,11 @@ export default function HomePage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useMatchWebSocket(matchId);
+
+  // Silently wake up sleeping Render backend as soon as the app loads
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/api/health`, { cache: "no-store" }).catch(() => {});
+  }, []);
 
   const connectionState = useMatchStore((s) => s.connectionState);
   const scoreboard = useMatchStore((s) => s.scoreboard);

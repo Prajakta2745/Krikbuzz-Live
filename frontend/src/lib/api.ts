@@ -36,7 +36,7 @@ export function clearStoredAuth(): void {
 export async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
-  timeoutMs = 35_000
+  timeoutMs = 75_000
 ): Promise<T> {
   const token = getStoredToken();
   const headers = new Headers(options.headers);
